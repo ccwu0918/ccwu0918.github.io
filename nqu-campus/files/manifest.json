@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-21 21:02",
+ "generated": "2026-12-02 19:46",
  "monthly": [
   {
    "month": "2023-01",
@@ -418,17 +418,26 @@
   {
    "month": "2026-11",
    "file": "monthly/2026-11.csv.zip",
-   "bytes": 2683544,
-   "csv_bytes": 9029229,
-   "sha256": "10fb728569dcd7d6b5d738df6f8cb1fb6be1e042a3b7a9df33fd299751ac8547",
-   "last": "2026-11-21 07:57",
+   "bytes": 2772709,
+   "csv_bytes": 9250731,
+   "sha256": "46e2209bf15c13c32231aaa0833999fdb9d45a98a519285aa2efb97b11bbc6a9",
+   "last": "2026-11-30 23:57",
+   "complete": true
+  },
+  {
+   "month": "2026-12",
+   "file": "monthly/2026-12.csv.zip",
+   "bytes": 232885,
+   "csv_bytes": 2985998,
+   "sha256": "e94259b9298f7da202d3748e194b5bd1a27ad391daf5392117baa8f399cfc5ce",
+   "last": "2026-12-02 07:57",
    "complete": false
   }
  ],
  "spss": [
   {
    "file": "spss/nqu_spss.zip",
-   "bytes": 3334301,
+   "bytes": 3597461,
    "bundle": true
   },
   {
@@ -437,45 +446,45 @@
   },
   {
    "file": "spss/codebook.csv",
-   "bytes": 12195
+   "bytes": 12212
   },
   {
    "file": "spss/nqu_daily.csv",
-   "bytes": 293450
+   "bytes": 330762
   },
   {
    "file": "spss/nqu_daily.sav",
-   "bytes": 607753
+   "bytes": 612417
   },
   {
    "file": "spss/nqu_daily_power_long.csv",
-   "bytes": 878693
+   "bytes": 879587
   },
   {
    "file": "spss/nqu_daily_power_long.sav",
-   "bytes": 1443546
+   "bytes": 1444986
   },
   {
    "file": "spss/nqu_daily_water_long.csv",
-   "bytes": 192421
+   "bytes": 192668
   },
   {
    "file": "spss/nqu_daily_water_long.sav",
-   "bytes": 307070
+   "bytes": 307454
   },
   {
    "file": "spss/nqu_hourly.csv",
-   "bytes": 7271640
+   "bytes": 7558977
   },
   {
    "file": "spss/nqu_hourly.sav",
-   "bytes": 16093699
+   "bytes": 16218307
   }
  ],
  "jasp": [
   {
    "file": "jasp/nqu_jasp.zip",
-   "bytes": 1600713,
+   "bytes": 1735366,
    "bundle": true
   },
   {
@@ -484,27 +493,27 @@
   },
   {
    "file": "jasp/jasp_daily.csv",
-   "bytes": 321872
+   "bytes": 359404
   },
   {
    "file": "jasp/jasp_daily_2024plus.csv",
-   "bytes": 261526
+   "bytes": 287058
   },
   {
    "file": "jasp/jasp_daily_power_long.csv",
-   "bytes": 2131365
+   "bytes": 2133547
   },
   {
    "file": "jasp/jasp_daily_water_long.csv",
-   "bytes": 349660
+   "bytes": 350104
   },
   {
    "file": "jasp/jasp_hourly.csv",
-   "bytes": 8995236
+   "bytes": 9290613
   },
   {
    "file": "jasp/jasp_variables.csv",
-   "bytes": 14821
+   "bytes": 14837
   }
  ]
 }

@@ -1,24 +1,24 @@
 # 國立金門大學校園水電資料 — 聯合國永續發展目標（SDGs）15 個 JASP 分析主題
 
-資料至 2026-11-20（台北時間）；與平台、T01～T15 主題同源。
+資料至 2026-12-01（台北時間）；與平台、T01～T15 主題同源。
 
 | 檔案 | SDG 目標 | 列數 | 欄數 | 建議分析 |
 |---|---|---:|---:|---|
 | S01_SDG7_能源效率月趨勢.csv | SDG 7.3 能源效率 | 34 | 6 | 線性迴歸：kwh_per_day ~ t_month + month_f（控制季節後的長期趨勢；t_month 係數 = 每月變化 kWh/日） |
-| S02_SDG13_用電碳排放.csv | SDG 13.2 溫室氣體 | 961 | 10 | 描述統計（各年 co2_t 加總）；ANOVA：year_f、term → co2_t |
-| S03_SDG7_夜間基載比.csv | SDG 7.3 能源效率 | 6,689 | 8 | Kruskal-Wallis：building → base_ratio（越接近 1 代表夜間待機越高）；雙因子 ANOVA：building × weekend |
-| S04_SDG7_校曆期間節能.csv | SDG 7.3／12 節約 | 6,606 | 8 | 雙因子 ANOVA：building × term → log_kwh（看各棟寒暑假相對上課期的節電幅度） |
-| S05_SDG7_尖峰與負載因數.csv | SDG 7.3 能源效率 | 978 | 10 | ANOVA：term／weekday → load_factor；迴歸：peak_kw ~ temp_max + weekend |
-| S06_SDG13_度日與用電.csv | SDG 13.1 氣候調適 | 454 | 10 | 線性迴歸：kwh_total ~ cdd24 + hdd18 + weekend + term（cdd24 係數 = 每 1 度日增加的 kWh） |
-| S07_SDG6_用水與校曆.csv | SDG 6.4 用水效率 | 4,778 | 7 | 雙因子 ANOVA／Kruskal-Wallis：meter × term → m3 |
-| S08_SDG6_夜間最小流量.csv | SDG 6.4 漏水偵測 | 4,953 | 7 | 列聯表卡方：meter × leak_flag；單樣本 Wilcoxon：night_min_m3h 與 0 比較 |
-| S09_SDG4_圖資用電與考試期.csv | SDG 4.a 學習環境 | 961 | 8 | ANOVA：term → kwh_library（期末考期間圖資大樓使用是否增加），可加 weekend 為第二因子 |
-| S10_SDG3_PM25超標日.csv | SDG 3.9／11.6 空氣品質 | 534 | 9 | 列聯表卡方：season × exceed_std；描述統計：各月 pm25_mean |
-| S11_SDG11_PM25與氣象.csv | SDG 11.6 城市環境 | 533 | 6 | 線性迴歸：pm25_mean ~ temp_mean + humid_mean + season（季節為類別變數） |
-| S12_SDG7_熱泵與電熱水器.csv | SDG 7.3 高效率設備 | 821 | 8 | 成對 t 檢定／Wilcoxon：kwh_heatpump vs kwh_water_heater；迴歸：heatpump_share ~ temp_mean + term |
-| S13_SDG11_安全警示與天氣.csv | SDG 11.b 韌性 | 10,644 | 8 | 羅吉斯迴歸：red_any ~ temp + humid + period；列聯表卡方：period × red_any |
+| S02_SDG13_用電碳排放.csv | SDG 13.2 溫室氣體 | 962 | 10 | 描述統計（各年 co2_t 加總）；ANOVA：year_f、term → co2_t |
+| S03_SDG7_夜間基載比.csv | SDG 7.3 能源效率 | 6,703 | 8 | Kruskal-Wallis：building → base_ratio（越接近 1 代表夜間待機越高）；雙因子 ANOVA：building × weekend |
+| S04_SDG7_校曆期間節能.csv | SDG 7.3／12 節約 | 6,613 | 8 | 雙因子 ANOVA：building × term → log_kwh（看各棟寒暑假相對上課期的節電幅度） |
+| S05_SDG7_尖峰與負載因數.csv | SDG 7.3 能源效率 | 981 | 10 | ANOVA：term／weekday → load_factor；迴歸：peak_kw ~ temp_max + weekend |
+| S06_SDG13_度日與用電.csv | SDG 13.1 氣候調適 | 962 | 10 | 線性迴歸：kwh_total ~ cdd24 + hdd18 + weekend + term（cdd24 係數 = 每 1 度日增加的 kWh） |
+| S07_SDG6_用水與校曆.csv | SDG 6.4 用水效率 | 4,784 | 7 | 雙因子 ANOVA／Kruskal-Wallis：meter × term → m3 |
+| S08_SDG6_夜間最小流量.csv | SDG 6.4 漏水偵測 | 4,965 | 7 | 列聯表卡方：meter × leak_flag；單樣本 Wilcoxon：night_min_m3h 與 0 比較 |
+| S09_SDG4_圖資用電與考試期.csv | SDG 4.a 學習環境 | 962 | 8 | ANOVA：term → kwh_library（期末考期間圖資大樓使用是否增加），可加 weekend 為第二因子 |
+| S10_SDG3_PM25超標日.csv | SDG 3.9／11.6 空氣品質 | 1,413 | 9 | 列聯表卡方：season × exceed_std；描述統計：各月 pm25_mean |
+| S11_SDG11_PM25與氣象.csv | SDG 11.6 城市環境 | 1,413 | 6 | 線性迴歸：pm25_mean ~ temp_mean + humid_mean + season（季節為類別變數） |
+| S12_SDG7_熱泵與電熱水器.csv | SDG 7.3 高效率設備 | 822 | 8 | 成對 t 檢定／Wilcoxon：kwh_heatpump vs kwh_water_heater；迴歸：heatpump_share ~ temp_mean + term |
+| S13_SDG11_安全警示與天氣.csv | SDG 11.b 韌性 | 16,731 | 8 | 羅吉斯迴歸：red_any ~ temp + humid + period；列聯表卡方：period × red_any |
 | S14_SDG13_年度減碳比較.csv | SDG 13.3 減碳成效 | 10 | 8 | 成對 t 檢定／Wilcoxon：co2t_day_2024 vs co2t_day_2026（同月比較，n = 10 個月） |
-| S15_SDG17_資料可得性.csv | SDG 17.18 資料可得性 | 235 | 5 | Kruskal-Wallis：system → availability_pct；列聯表：system × status |
+| S15_SDG17_資料可得性.csv | SDG 17.18 資料可得性 | 240 | 5 | Kruskal-Wallis：system → availability_pct；列聯表：system × status |
 
 ## 對應的 SDG 細項
 - SDG 3.9：減少空氣污染造成的疾病　SDG 4.a：提供安全有效的學習環境
