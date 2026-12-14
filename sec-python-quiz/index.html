@@ -291,7 +291,7 @@
             <!-- Header -->
             <header class="bg-white/80 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200">
                 <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-                    <div class="flex items-center gap-2 cursor-pointer" @click="goToView('landing')">
+                    <div class="flex items-center gap-2">
                         <div
                             class="w-8 h-8 bg-gradient-to-br from-pink-500 to-violet-600 rounded-lg flex items-center justify-center text-white font-bold">
                             Q</div>
@@ -300,16 +300,18 @@
                             SEC Python 國際認證</h1>
                     </div>
                     <div class="flex items-center gap-3">
-                        <button v-if="!isStudentView" @click="toggleSettings"
+                        <button v-if="isTeacherPage" @click="toggleSettings"
                             class="p-2 text-slate-500 hover:text-violet-600 transition" title="系統設定">
                             <i class="fa-solid fa-gear text-lg"></i>
                         </button>
+                        <button v-if="!isTeacherPage" @click="toggleLang" data-testid="lang-toggle"
+                            class="text-xs px-3 py-1 border border-slate-300 rounded-full text-slate-600 hover:bg-slate-100 transition"><i class="fa-solid fa-language mr-1"></i>{{ T('langBtn') }}</button>
                         <!-- 連線狀態指示燈 -->
                         <div v-if="isConfigured"
                             class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full flex items-center">
                             <i class="fa-solid fa-circle text-[8px] mr-1"></i>已連線
                         </div>
-                        <button v-else @click="showSettingsModal = true"
+                        <button v-else-if="isTeacherPage" @click="showSettingsModal = true"
                             class="text-xs px-2 py-1 bg-red-100 text-red-700 rounded-full flex items-center animate-pulse hover:bg-red-200 transition">
                             <i class="fa-solid fa-triangle-exclamation mr-1"></i>未連線 (點此設定)
                         </button>
@@ -320,53 +322,9 @@
             <!-- Main Content -->
             <main class="flex-grow w-full max-w-6xl mx-auto p-4 sm:p-6">
 
-                <!-- VIEW: Landing Page -->
                 <transition name="fade" mode="out-in">
-                    <div v-if="currentView === 'landing'"
-                        class="h-full flex flex-col items-center justify-center py-10">
-                        <div class="text-center mb-12">
-                            <h2 class="text-4xl md:text-5xl font-bold text-slate-800 mb-4">歡迎來到 SEC Python 國際認證</h2>
-                            <p class="text-lg text-slate-500">題庫組卷、Python 自動判題</p>
-                        </div>
-
-                        <div class="grid grid-cols-1 gap-8 w-full"
-                            :class="isStudentView ? 'md:max-w-md' : 'md:grid-cols-2 md:max-w-4xl'">
-                            <!-- 學生入口 -->
-                            <div @click="checkConfigAndGo('student-login')"
-                                class="group bg-white p-8 rounded-3xl shadow-xl hover:shadow-2xl transition cursor-pointer border border-slate-100 relative overflow-hidden">
-                                <div
-                                    class="absolute top-0 right-0 w-32 h-32 bg-sky-100 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition duration-500">
-                                </div>
-                                <div class="relative z-10">
-                                    <div
-                                        class="w-16 h-16 bg-sky-100 text-sky-600 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:bg-sky-600 group-hover:text-white transition">
-                                        <i class="fa-solid fa-graduation-cap"></i>
-                                    </div>
-                                    <h3 class="text-2xl font-bold text-slate-800 mb-2">我是學生</h3>
-                                    <p class="text-slate-500">以學校 Google 帳號登入，進入老師的測驗</p>
-                                </div>
-                            </div>
-
-                            <!-- 教師入口 -->
-                            <div v-if="!isStudentView" @click="checkConfigAndGo('teacher-login')"
-                                class="group bg-white p-8 rounded-3xl shadow-xl hover:shadow-2xl transition cursor-pointer border border-slate-100 relative overflow-hidden">
-                                <div
-                                    class="absolute top-0 right-0 w-32 h-32 bg-pink-100 rounded-full -mr-16 -mt-16 group-hover:scale-110 transition duration-500">
-                                </div>
-                                <div class="relative z-10">
-                                    <div
-                                        class="w-16 h-16 bg-pink-100 text-pink-600 rounded-2xl flex items-center justify-center text-3xl mb-6 group-hover:bg-pink-600 group-hover:text-white transition">
-                                        <i class="fa-solid fa-chalkboard-user"></i>
-                                    </div>
-                                    <h3 class="text-2xl font-bold text-slate-800 mb-2">我是老師</h3>
-                                    <p class="text-slate-500">題庫組卷、啟用測驗、自動批改</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- VIEW: Teacher Login -->
-                    <div v-else-if="currentView === 'teacher-login'" class="flex items-center justify-center py-20">
+                    <div v-if="currentView === 'teacher-login'" class="flex items-center justify-center py-20">
                         <div class="bg-white p-8 rounded-2xl shadow-xl max-w-sm w-full text-center">
                             <div class="mb-6 inline-block p-4 bg-pink-100 text-pink-500 rounded-full text-3xl">
                                 <i class="fa-solid fa-lock"></i>
@@ -376,8 +334,6 @@
                             <button @click="teacherLogin"
                                 class="w-full py-3 bg-pink-500 text-white rounded-xl font-bold hover:bg-pink-600 transition">
                                 <i class="fa-brands fa-google mr-2"></i>以 Google 登入</button>
-                            <button @click="goToView('landing')"
-                                class="mt-4 text-slate-400 text-sm hover:text-slate-600">返回首頁</button>
                         </div>
                     </div>
 
@@ -511,7 +467,7 @@
                                         </span>
                                         <span
                                             class="bg-slate-100 text-slate-600 px-2 py-1 rounded-md text-xs font-bold">
-                                            {{ quiz.questions.length }} 題<template v-if="quiz.timeLimit"> · {{ quiz.timeLimit }} 分</template>
+                                            <template v-if="quiz.mode === 'random'">隨機抽 {{ (quiz.plan.orig|0) + (quiz.plan.practice|0) + (quiz.plan.mock|0) }} 題（原{{ quiz.plan.orig }}／變{{ quiz.plan.practice }}／模{{ quiz.plan.mock }}）</template><template v-else>{{ quiz.questions.length }} 題</template><template v-if="quiz.timeLimit"> · {{ quiz.timeLimit }} 分</template>
                                         </span>
                                     </div>
                                     <div class="flex gap-1">
@@ -584,10 +540,40 @@
                                         </label>
                                     </div>
 
+                                    <div class="flex flex-wrap gap-4 items-center text-sm">
+                                        <span class="font-bold text-slate-600">出題方式</span>
+                                        <label class="flex items-center gap-1 cursor-pointer"><input type="radio" value="manual" v-model="compose.mode"> 手動選題（全班同一份）</label>
+                                        <label class="flex items-center gap-1 cursor-pointer"><input type="radio" value="random" v-model="compose.mode"> 每位學生隨機抽題（每個 Rank 一題）</label>
+                                    </div>
+
                                     <div v-if="bank.length === 0"
                                         class="p-6 text-center text-slate-500 border-2 border-dashed border-amber-300 bg-amber-50 rounded-xl">
                                         <p class="font-bold text-amber-700 mb-2"><i class="fa-solid fa-triangle-exclamation mr-1"></i>題庫還是空的</p>
                                         <p class="text-sm mb-3">請先回到儀表板按「匯入題庫」，選擇 bank-seed.json。</p>
+                                    </div>
+
+                                    <div v-else-if="compose.mode === 'random'" class="space-y-4">
+                                        <p class="text-sm text-slate-600 leading-relaxed">每位學生會各自隨機得到 <b>{{ rankCount }}</b> 題：每個 Rank（1–{{ rankCount }}）各抽一題、不重複，
+                                            並依 Rank 由小到大排列。請設定這 {{ rankCount }} 題中，各有幾題來自三類題庫（總和必須是 {{ rankCount }}）；
+                                            各 Rank 會被隨機分配到不同類別，再從該 Rank 該類別的題目中隨機挑一題。</p>
+                                        <div class="grid grid-cols-3 gap-3 max-w-xl">
+                                            <label class="text-sm font-bold text-slate-600">認證原題（S-）
+                                                <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.orig" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
+                                            <label class="text-sm font-bold text-slate-600">變化練習（P-）
+                                                <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.practice" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
+                                            <label class="text-sm font-bold text-slate-600">模擬測驗（M-）
+                                                <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.mock" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
+                                        </div>
+                                        <div class="text-sm" :class="planError ? 'text-red-600' : 'text-green-700'">
+                                            <i class="fa-solid" :class="planError ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
+                                            合計 {{ planTotal }} / {{ rankCount }} 題<span v-if="planError">：{{ planError }}</span>
+                                        </div>
+                                        <div>
+                                            <button @click="drawPreview" :disabled="!!planError" class="px-4 py-2 bg-violet-50 text-violet-700 rounded-lg text-sm font-bold hover:bg-violet-100 disabled:opacity-40"><i class="fa-solid fa-shuffle mr-1"></i>試抽一份看看</button>
+                            <ol v-if="previewKeys.length" class="mt-3 border border-slate-200 rounded-xl divide-y divide-slate-100 max-w-xl text-sm">
+                                                <li v-for="(k, i) in previewKeys" :key="k" class="p-2 flex gap-2"><span class="w-14 text-slate-400">Rank {{ i + 1 }}</span><span class="font-mono text-xs text-slate-400 w-24">{{ k }}</span><span class="truncate">{{ bankByKey[k] && bankByKey[k].title }}</span></li>
+                                            </ol>
+                                        </div>
                                     </div>
 
                                     <div v-else class="grid grid-cols-1 lg:grid-cols-5 gap-4">
@@ -751,7 +737,7 @@
                                 <div class="p-5 overflow-y-auto space-y-5">
                                     <div v-for="(g, i) in selectedStudentResult.grades" :key="i" class="border border-slate-100 rounded-xl p-4 space-y-2">
                                         <div class="flex justify-between gap-3 text-sm font-bold">
-                                            <span class="truncate">第 {{ i + 1 }} 題　{{ analyticsQuestions[i] && analyticsQuestions[i].title }}</span>
+                                            <span class="truncate">第 {{ i + 1 }} 題　<span v-if="selectedStudentResult.qkeys && selectedStudentResult.qkeys[i]" class="font-mono text-xs text-slate-400 mr-1">{{ selectedStudentResult.qkeys[i] }}</span>{{ poolTitle(selectedStudentResult.qkeys && selectedStudentResult.qkeys[i]) || (analyticsQuestions[i] && analyticsQuestions[i].title) }}</span>
                                             <span :class="g.credit === 1 ? 'text-green-600' : (g.credit > 0 ? 'text-amber-600' : 'text-red-500')">{{ g.passed }}/{{ g.total }} 組通過</span>
                                         </div>
                                         <p v-if="g.missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>缺少題目要求的語法：{{ g.missing.join('、') }}（此題 0 分）</p>
@@ -787,46 +773,46 @@
                             <div class="mb-6 inline-block p-4 bg-sky-100 text-sky-500 rounded-full text-3xl">
                                 <i class="fa-regular fa-id-card"></i>
                             </div>
-                            <h3 class="text-xl font-bold mb-2">準備測驗</h3>
+                            <h3 class="text-xl font-bold mb-2">{{ T('prep') }}</h3>
                             <!-- 未登入：先用 Google 登入 -->
                             <div v-if="studentAuth === 'none' || studentAuth === 'checking'">
-                                <p class="text-slate-400 text-sm mb-6">請使用學校 Google 帳號（@student.nqu.edu.tw）登入。使用其他 Google 帳號需經老師核准。</p>
+                                <p class="text-slate-400 text-sm mb-6">{{ T('loginHint') }}</p>
                                 <button @click="studentLogin" :disabled="studentAuth === 'checking'"
                                     class="w-full py-3 bg-white border border-slate-300 text-slate-700 rounded-xl font-bold hover:bg-slate-50 transition disabled:opacity-50 shadow-sm">
-                                    <i class="fa-brands fa-google mr-2"></i>以學校 Google 帳號登入
+                                    <i class="fa-brands fa-google mr-2"></i>{{ T('loginBtn') }}
                                 </button>
                             </div>
 
                             <!-- 非學校帳號且尚未核准 -->
                             <div v-else-if="studentAuth === 'unapproved' || studentAuth === 'requested'">
                                 <div class="p-3 mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm text-left">
-                                    <p class="font-bold mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>此帳號不是學校帳號</p>
+                                    <p class="font-bold mb-1"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ T('notSchool') }}</p>
                                     <p class="break-all">{{ studentEmail }}</p>
-                                    <p class="mt-1">需要老師手動核准後才能作答。</p>
+                                    <p class="mt-1">{{ T('needApprove') }}</p>
                                 </div>
                                 <template v-if="studentAuth === 'unapproved'">
                                     <input type="text" v-model="studentName" placeholder="s110312345-王小明" maxlength="100"
                                         class="w-full p-3 border border-slate-200 rounded-xl mb-3 focus:ring-2 focus:ring-sky-500 outline-none text-center">
                                     <button @click="requestAccess" :disabled="!studentName"
                                         class="w-full py-3 bg-amber-500 text-white rounded-xl font-bold hover:bg-amber-600 transition disabled:opacity-50">
-                                        送出授權申請
+                                        {{ T('reqBtn') }}
                                     </button>
                                 </template>
                                 <template v-else>
-                                    <p class="text-sm text-slate-500 mb-3">已送出申請，請通知老師核准，核准後按下方按鈕。</p>
+                                    <p class="text-sm text-slate-500 mb-3">{{ T('reqSent') }}</p>
                                     <button @click="recheckStudent"
                                         class="w-full py-3 bg-sky-500 text-white rounded-xl font-bold hover:bg-sky-600 transition">
-                                        重新檢查
+                                        {{ T('recheck') }}
                                     </button>
                                 </template>
-                                <button @click="studentLogout" class="mt-3 text-slate-400 text-sm hover:text-slate-600">改用學校帳號登入</button>
+                                <button @click="studentLogout" class="mt-3 text-slate-400 text-sm hover:text-slate-600">{{ T('useSchool') }}</button>
                             </div>
 
                             <!-- 已授權：輸入學號姓名後進入 -->
                             <div v-else>
-                                <p class="text-slate-400 text-sm mb-2">已登入：<span class="break-all">{{ studentEmail }}</span>
-                                    <button @click="studentLogout" class="ml-1 text-sky-600 hover:underline">切換帳號</button></p>
-                                <p class="text-slate-400 text-sm mb-4">請輸入您的「學號及姓名」，系統將自動載入老師啟用的測驗</p>
+                                <p class="text-slate-400 text-sm mb-2">{{ T('loggedIn') }}<span class="break-all">{{ studentEmail }}</span>
+                                    <button @click="studentLogout" class="ml-1 text-sky-600 hover:underline">{{ T('switchAcct') }}</button></p>
+                                <p class="text-slate-400 text-sm mb-4">{{ T('enterName') }}</p>
 
                                 <input type="text" v-model="studentName" placeholder="s110312345-王小明" maxlength="100"
                                     class="w-full p-3 border border-slate-200 rounded-xl mb-4 focus:ring-2 focus:ring-sky-500 outline-none text-center">
@@ -834,45 +820,43 @@
                                 <div v-if="activeQuizId" class="mb-4 text-center">
                                     <span
                                         class="text-xs font-bold text-green-600 bg-green-50 px-3 py-1 rounded-full animate-pulse">
-                                        <i class="fa-solid fa-wifi mr-1"></i> 已偵測到進行中的測驗
+                                        <i class="fa-solid fa-wifi mr-1"></i> {{ T('detected') }}
                                     </span>
                                 </div>
                                 <div v-else class="mb-4 text-center">
                                     <span class="text-xs font-bold text-slate-400 bg-slate-100 px-3 py-1 rounded-full">
-                                        <i class="fa-solid fa-spinner fa-spin mr-1"></i> 等待老師啟用測驗...
+                                        <i class="fa-solid fa-spinner fa-spin mr-1"></i> {{ T('waiting') }}
                                     </span>
                                 </div>
 
                                 <button @click="startQuiz" :disabled="!studentName"
                                     class="w-full py-3 bg-sky-500 text-white rounded-xl font-bold hover:bg-sky-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-sky-200">
-                                    進入作答
+                                    {{ T('enter') }}
                                 </button>
                             </div>
-                            <button @click="goToView('landing')"
-                                class="mt-4 text-slate-400 text-sm hover:text-slate-600">返回首頁</button>
                         </div>
                     </div>
 
                                         <!-- VIEW: Quiz Taking（程式作答）-->
                     <div v-else-if="currentView === 'quiz'" class="max-w-6xl mx-auto w-full">
                         <div class="mb-4 flex justify-between items-center flex-wrap gap-2">
-                            <span class="text-slate-500 font-medium">考生：{{ studentName }}<span class="ml-3 text-xs text-slate-400">測驗中禁止複製貼上、切換視窗、開發者工具（F12），違規會記錄</span></span>
+                            <span class="text-slate-500 font-medium">{{ T('examinee') }}{{ studentName }}<span class="ml-3 text-xs text-slate-400">{{ T('rules') }}</span></span>
                             <div class="flex items-center gap-2 flex-wrap">
-                                <span class="text-xs px-2 py-1 rounded-full" :class="switchCount > 0 ? 'bg-red-100 text-red-700 font-bold' : 'bg-slate-100 text-slate-500'" title="離開全螢幕、切換視窗、開啟開發者工具都會計次並記錄給老師">違規 {{ switchCount }} 次</span>
+                                <span class="text-xs px-2 py-1 rounded-full" :class="switchCount > 0 ? 'bg-red-100 text-red-700 font-bold' : 'bg-slate-100 text-slate-500'" :title="T('violationTip')">{{ T('violations', switchCount) }}</span>
                                 <span class="text-xs px-2 py-1 rounded-full"
                                     :class="pyStatus === 'ready' ? 'bg-green-100 text-green-700' : (pyStatus === 'error' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700')">
-                                    <i class="fa-brands fa-python mr-1"></i>{{ pyStatus === 'ready' ? 'Python 已就緒' : (pyStatus === 'error' ? 'Python 載入失敗' : 'Python 載入中…') }}
+                                    <i class="fa-brands fa-python mr-1"></i>{{ pyStatus === 'ready' ? T('pyReady') : (pyStatus === 'error' ? T('pyError') : T('pyLoading')) }}
                                 </span>
                                 <div v-if="timeLeftDisplay" class="font-mono font-bold px-3 py-1 rounded-lg border"
                                     :class="timeLeftMs < 300000 ? 'bg-red-50 text-red-600 border-red-200' : 'bg-amber-50 text-amber-700 border-amber-200'">
-                                    <i class="fa-solid fa-hourglass-half mr-1"></i>剩餘 {{ timeLeftDisplay }}
+                                    <i class="fa-solid fa-hourglass-half mr-1"></i>{{ T('remain') }} {{ timeLeftDisplay }}
                                 </div>
                                 <div class="text-slate-600 font-mono font-bold bg-slate-100 px-3 py-1 rounded-lg border border-slate-200 flex items-center">
                                     <i class="fa-regular fa-clock mr-2 text-slate-400"></i>{{ quizTimerDisplay }}
                                 </div>
                                 <button @click="submitQuiz(false)" :disabled="isSubmitting"
                                     class="px-5 py-1.5 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 disabled:opacity-50">
-                                    <i class="fa-solid fa-paper-plane mr-1"></i>{{ isSubmitting ? '交卷中…' : '交卷' }}
+                                    <i class="fa-solid fa-paper-plane mr-1"></i>{{ isSubmitting ? T('submitting') : T('submit') }}
                                 </button>
                             </div>
                         </div>
@@ -884,93 +868,93 @@
                                     :class="currentIdx === i ? 'bg-sky-100 text-sky-700 font-bold' : 'hover:bg-slate-50 text-slate-600'">
                                     <span class="w-5 h-5 shrink-0 rounded-full text-[11px] flex items-center justify-center"
                                         :class="(codes[i] || '').trim() ? 'bg-green-500 text-white' : 'bg-slate-200 text-slate-500'">{{ i + 1 }}</span>
-                                    <span class="truncate">{{ q.title }}</span>
+                                    <span class="truncate">{{ qf(q, 'title') }}</span>
                                 </button>
                             </div>
 
                             <div class="space-y-4 min-w-0">
                                 <div class="bg-white rounded-2xl p-5 border border-slate-100 space-y-3">
                                     <div class="flex items-center gap-2 flex-wrap">
-                                        <h3 class="text-lg font-bold text-slate-800">第 {{ currentIdx + 1 }} 題　{{ currentQuestion.title }}</h3>
+                                        <h3 class="text-lg font-bold text-slate-800">{{ T('qn', currentIdx + 1) }}　{{ qf(currentQuestion, 'title') }}</h3>
                                         <span class="text-xs px-2 py-0.5 bg-violet-50 text-violet-600 rounded">Rank {{ currentQuestion.rank }}</span>
                                     </div>
-                                    <p class="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{{ currentQuestion.desc }}</p>
+                                    <p class="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{{ qf(currentQuestion, 'desc') }}</p>
                                     <div class="grid md:grid-cols-2 gap-3 text-sm">
-                                        <div v-if="currentQuestion.input_fmt"><div class="text-xs font-bold text-slate-400 mb-1">輸入格式</div><div class="whitespace-pre-wrap text-slate-600">{{ currentQuestion.input_fmt }}</div></div>
-                                        <div v-if="currentQuestion.output_fmt"><div class="text-xs font-bold text-slate-400 mb-1">輸出格式</div><div class="whitespace-pre-wrap text-slate-600">{{ currentQuestion.output_fmt }}</div></div>
+                                        <div v-if="currentQuestion.input_fmt"><div class="text-xs font-bold text-slate-400 mb-1">{{ T('inFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(currentQuestion, 'input_fmt') }}</div></div>
+                                        <div v-if="currentQuestion.output_fmt"><div class="text-xs font-bold text-slate-400 mb-1">{{ T('outFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(currentQuestion, 'output_fmt') }}</div></div>
                                     </div>
                                     <div class="grid md:grid-cols-2 gap-3">
-                                        <div><div class="text-xs font-bold text-slate-400 mb-1">範例輸入</div><pre class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-mono whitespace-pre-wrap min-h-[2.5rem]">{{ currentQuestion.sample.input }}</pre></div>
-                                        <div><div class="text-xs font-bold text-slate-400 mb-1">範例輸出</div><pre class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-mono whitespace-pre-wrap min-h-[2.5rem]">{{ currentQuestion.sample.output }}</pre></div>
+                                        <div><div class="text-xs font-bold text-slate-400 mb-1">{{ T('sampleIn') }}</div><pre class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-mono whitespace-pre-wrap min-h-[2.5rem]">{{ currentQuestion.sample.input }}</pre></div>
+                                        <div><div class="text-xs font-bold text-slate-400 mb-1">{{ T('sampleOut') }}</div><pre class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-mono whitespace-pre-wrap min-h-[2.5rem]">{{ currentQuestion.sample.output }}</pre></div>
                                     </div>
                                 </div>
 
                                 <div class="bg-white rounded-2xl p-5 border border-slate-100 space-y-3">
                                     <div class="flex justify-between items-center">
-                                        <span class="text-sm font-bold text-slate-600"><i class="fa-brands fa-python mr-1 text-sky-500"></i>你的程式碼</span>
-                                        <span class="text-xs text-slate-400">Tab = 4 空白 · Ctrl+Enter 執行</span>
+                                        <span class="text-sm font-bold text-slate-600"><i class="fa-brands fa-python mr-1 text-sky-500"></i>{{ T('yourCode') }}</span>
+                                        <span class="text-xs text-slate-400">{{ T('editorHint') }}</span>
                                     </div>
                                     <textarea v-model="codes[currentIdx]" @keydown="onEditorKey" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
-                                        rows="12" placeholder="# 在這裡撰寫 Python 程式"
+                                        rows="12" :placeholder="T('codePh')"
                                         class="w-full font-mono text-sm leading-6 bg-slate-900 text-slate-100 p-3 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-400 resize-y"
                                         style="tab-size: 4; font-family: 'Fira Code', ui-monospace, monospace"></textarea>
                                     <div>
-                                        <div class="text-xs font-bold text-slate-400 mb-1">自訂輸入（按「執行」時餵給 input()）</div>
+                                        <div class="text-xs font-bold text-slate-400 mb-1">{{ T('customIn') }}</div>
                                         <textarea v-model="stdins[currentIdx]" rows="2" spellcheck="false"
                                             class="w-full font-mono text-sm p-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-sky-300"></textarea>
                                     </div>
                                     <div class="flex gap-2 flex-wrap">
                                         <button @click="runCode('run')" :disabled="running || pyStatus === 'error'"
-                                            class="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-bold hover:bg-sky-700 disabled:opacity-50"><i class="fa-solid fa-play mr-1"></i>執行</button>
+                                            class="px-4 py-2 bg-sky-600 text-white rounded-lg text-sm font-bold hover:bg-sky-700 disabled:opacity-50"><i class="fa-solid fa-play mr-1"></i>{{ T('run') }}</button>
                                         <button @click="runCode('sample')" :disabled="running || pyStatus === 'error'"
-                                            class="px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-sm font-bold hover:bg-emerald-100 disabled:opacity-50"><i class="fa-solid fa-vial mr-1"></i>測試範例</button>
-                                        <button @click="stdins[currentIdx] = currentQuestion.sample.input" class="px-3 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm">帶入範例輸入</button>
-                                        <button @click="currentIdx > 0 && currentIdx--" :disabled="currentIdx === 0" class="ml-auto px-3 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm disabled:opacity-30"><i class="fa-solid fa-chevron-left mr-1"></i>上一題</button>
-                                        <button @click="currentIdx < activeQuiz.questions.length - 1 && currentIdx++" :disabled="currentIdx === activeQuiz.questions.length - 1" class="px-3 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm disabled:opacity-30">下一題<i class="fa-solid fa-chevron-right ml-1"></i></button>
+                                            class="px-4 py-2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg text-sm font-bold hover:bg-emerald-100 disabled:opacity-50"><i class="fa-solid fa-vial mr-1"></i>{{ T('testSample') }}</button>
+                                        <button @click="stdins[currentIdx] = currentQuestion.sample.input" class="px-3 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm">{{ T('useSample') }}</button>
+                                        <button @click="currentIdx > 0 && currentIdx--" :disabled="currentIdx === 0" class="ml-auto px-3 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm disabled:opacity-30"><i class="fa-solid fa-chevron-left mr-1"></i>{{ T('prev') }}</button>
+                                        <button @click="currentIdx < activeQuiz.questions.length - 1 && currentIdx++" :disabled="currentIdx === activeQuiz.questions.length - 1" class="px-3 py-2 text-slate-500 hover:bg-slate-100 rounded-lg text-sm disabled:opacity-30">{{ T('next') }}<i class="fa-solid fa-chevron-right ml-1"></i></button>
                                     </div>
                                     <div v-if="currentOutput" class="rounded-xl border p-3 space-y-2"
                                         :class="currentOutput.pending ? 'border-slate-200 bg-slate-50' : (currentOutput.timedOut || currentOutput.stderr || currentOutput.pass === false ? 'border-red-200 bg-red-50' : 'border-green-200 bg-green-50')">
-                                        <div v-if="currentOutput.pending" class="text-sm text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i>執行中…</div>
+                                        <div v-if="currentOutput.pending" class="text-sm text-slate-500"><i class="fa-solid fa-spinner fa-spin mr-1"></i>{{ T('running') }}</div>
                                         <template v-else>
                                             <div class="text-sm font-bold">
-                                                <span v-if="currentOutput.timedOut" class="text-red-600"><i class="fa-solid fa-hourglass-end mr-1"></i>執行逾時（超過 4 秒，可能是無窮迴圈或等待輸入）</span>
-                                                <span v-else-if="currentOutput.stderr" class="text-red-600"><i class="fa-solid fa-bug mr-1"></i>執行錯誤</span>
-                                                <span v-else-if="currentOutput.pass === true" class="text-green-700"><i class="fa-solid fa-circle-check mr-1"></i>範例通過</span>
-                                                <span v-else-if="currentOutput.pass === false" class="text-red-600"><i class="fa-solid fa-circle-xmark mr-1"></i>範例輸出不符</span>
-                                                <span v-else class="text-slate-600">執行結果</span>
+                                                <span v-if="currentOutput.timedOut" class="text-red-600"><i class="fa-solid fa-hourglass-end mr-1"></i>{{ T('timedOut') }}</span>
+                                                <span v-else-if="currentOutput.stderr" class="text-red-600"><i class="fa-solid fa-bug mr-1"></i>{{ T('runErr') }}</span>
+                                                <span v-else-if="currentOutput.pass === true" class="text-green-700"><i class="fa-solid fa-circle-check mr-1"></i>{{ T('samplePass') }}</span>
+                                                <span v-else-if="currentOutput.pass === false" class="text-red-600"><i class="fa-solid fa-circle-xmark mr-1"></i>{{ T('sampleFail') }}</span>
+                                                <span v-else class="text-slate-600">{{ T('runResult') }}</span>
                                             </div>
                                             <pre v-if="currentOutput.stdout" class="text-xs font-mono whitespace-pre-wrap bg-white border border-slate-200 rounded-lg p-2 max-h-48 overflow-auto">{{ currentOutput.stdout }}</pre>
                                             <pre v-if="currentOutput.stderr" class="text-xs font-mono whitespace-pre-wrap text-red-700 bg-white border border-red-200 rounded-lg p-2 max-h-40 overflow-auto">{{ currentOutput.stderr }}</pre>
                                             <div v-if="currentOutput.pass === false && !currentOutput.stderr && !currentOutput.timedOut" class="text-xs text-slate-500">
-                                                應輸出：<pre class="inline-block align-top whitespace-pre-wrap font-mono">{{ currentQuestion.sample.output }}</pre>
+                                                {{ T('shouldOut') }}<pre class="inline-block align-top whitespace-pre-wrap font-mono">{{ currentQuestion.sample.output }}</pre>
                                             </div>
                                         </template>
                                     </div>
-                                    <p class="text-xs text-slate-400">「測試範例」只用範例輸入檢查；正式成績另有隱藏測資，交卷後由系統批改。</p>
+                                    <p class="text-xs text-slate-400">{{ T('sampleNote') }}</p>
                                 </div>
 
                                 <div class="bg-white rounded-2xl p-5 border border-slate-100 space-y-3">
                                     <div class="flex justify-between items-center">
-                                        <span class="text-sm font-bold text-slate-600"><i class="fa-regular fa-note-sticky mr-1 text-amber-500"></i>本題標註</span>
-                                        <label class="text-sm text-slate-600 flex items-center gap-1 cursor-pointer"><input type="checkbox" v-model="marks[currentIdx]"> 標記為待檢查</label>
+                                        <span class="text-sm font-bold text-slate-600"><i class="fa-regular fa-note-sticky mr-1 text-amber-500"></i>{{ T('myNote') }}</span>
+                                        <label class="text-sm text-slate-600 flex items-center gap-1 cursor-pointer"><input type="checkbox" v-model="marks[currentIdx]"> {{ T('markReview') }}</label>
                                     </div>
-                                    <textarea v-model="notes[currentIdx]" rows="3" maxlength="2000" placeholder="寫下這題的想法、疑問或待確認的地方（會隨試卷一起送出，並存在本機草稿）"
+                                    <textarea v-model="notes[currentIdx]" rows="3" maxlength="2000" :placeholder="T('notePh')"
                                         class="w-full text-sm p-3 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-300"></textarea>
                                     <div class="flex items-center gap-2">
-                                        <button @click="saveNote" class="px-4 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-sm font-bold hover:bg-amber-100"><i class="fa-solid fa-floppy-disk mr-1"></i>儲存標註與紀錄</button>
-                                        <span class="text-xs text-slate-400">作答內容每 0.5 秒自動存到本機；交卷時一併送出。</span>
+                                        <button @click="saveNote" class="px-4 py-2 bg-amber-50 text-amber-700 border border-amber-200 rounded-lg text-sm font-bold hover:bg-amber-100"><i class="fa-solid fa-floppy-disk mr-1"></i>{{ T('saveNote') }}</button>
+                                        <span class="text-xs text-slate-400">{{ T('autosave') }}</span>
                                     </div>
                                     <details class="text-sm" :open="runLogFor(currentIdx).length > 0">
-                                        <summary class="cursor-pointer font-bold text-slate-600"><i class="fa-solid fa-clock-rotate-left mr-1 text-sky-500"></i>本題執行紀錄（{{ runLogFor(currentIdx).length }}）</summary>
-                                        <div v-if="!runLogFor(currentIdx).length" class="text-xs text-slate-400 mt-2">還沒有執行過。</div>
+                                        <summary class="cursor-pointer font-bold text-slate-600"><i class="fa-solid fa-clock-rotate-left mr-1 text-sky-500"></i>{{ T('runLogTitle', runLogFor(currentIdx).length) }}</summary>
+                                        <div v-if="!runLogFor(currentIdx).length" class="text-xs text-slate-400 mt-2">{{ T('noRun') }}</div>
                                         <ul class="mt-2 space-y-1.5">
                                             <li v-for="(e, k) in runLogFor(currentIdx)" :key="k" class="text-xs border border-slate-100 rounded-lg p-2 bg-slate-50">
                                                 <div class="flex gap-2 items-center">
                                                     <span class="font-mono text-slate-400">{{ fmtSec(e.t) }}</span>
-                                                    <span>{{ e.mode === 'sample' ? '測試範例' : '執行' }}</span>
-                                                    <span :class="e.ok ? 'text-green-600' : 'text-red-500'">{{ e.ok ? (e.mode === 'sample' ? '通過' : '成功') : (e.mode === 'sample' ? '未通過' : '失敗') }}</span>
+                                                    <span>{{ e.mode === 'sample' ? T('mSample') : T('mRun') }}</span>
+                                                    <span :class="e.ok ? 'text-green-600' : 'text-red-500'">{{ e.ok ? (e.mode === 'sample' ? T('okSample') : T('okRun')) : (e.mode === 'sample' ? T('badSample') : T('badRun')) }}</span>
                                                 </div>
-                                                <pre class="whitespace-pre-wrap font-mono text-slate-600 mt-1 max-h-24 overflow-auto">{{ e.out || '（無輸出）' }}</pre>
+                                                <pre class="whitespace-pre-wrap font-mono text-slate-600 mt-1 max-h-24 overflow-auto">{{ e.out || T('noOutput') }}</pre>
                                             </li>
                                         </ul>
                                     </details>
@@ -983,35 +967,34 @@
                     <div v-else-if="currentView === 'result'" class="max-w-4xl mx-auto w-full space-y-5">
                         <div class="bg-white rounded-3xl p-8 shadow-xl text-center border-t-4 border-green-500">
                             <div class="inline-block p-4 bg-green-100 text-green-600 rounded-full text-3xl mb-3"><i class="fa-solid fa-circle-check"></i></div>
-                            <h2 class="text-2xl font-bold text-slate-800">已交卷</h2>
+                            <h2 class="text-2xl font-bold text-slate-800">{{ T('submitted') }}</h2>
                             <p class="text-slate-400 text-sm mt-1">{{ activeQuiz && activeQuiz.title }}</p>
                             <div v-if="myScore !== null" class="mt-5">
-                                <div class="text-sm text-slate-400">你的成績</div>
+                                <div class="text-sm text-slate-400">{{ T('yourScore') }}</div>
                                 <div class="text-6xl font-black" :class="getScoreColor(myScore)">{{ myScore }}</div>
                             </div>
-                            <div v-else-if="grading" class="mt-5 text-slate-500 text-sm"><i class="fa-solid fa-gear fa-spin mr-1"></i>批改中…{{ gradingDone }} / {{ activeQuiz.questions.length }}</div>
-                            <div v-else-if="gradeError" class="mt-5 text-red-600 text-sm">{{ gradeError }}　<button @click="gradeMine" class="underline">重試</button></div>
+                            <div v-else-if="grading" class="mt-5 text-slate-500 text-sm"><i class="fa-solid fa-gear fa-spin mr-1"></i>{{ T('grading') }}{{ gradingDone }} / {{ activeQuiz.questions.length }}</div>
+                            <div v-else-if="gradeError" class="mt-5 text-red-600 text-sm">{{ gradeError }}　<button @click="gradeMine" class="underline">{{ T('retry') }}</button></div>
                             <div v-else class="mt-5 text-slate-500 text-sm space-y-2">
-                                <p>成績與測資將於老師開放後顯示，或在測驗結束且交卷滿 30 分鐘後自動開放。</p>
+                                <p>{{ T('scoreLater') }}</p>
                                 <div v-if="timeRemainingForExplanation" class="inline-block bg-slate-50 px-4 py-2 rounded-lg border border-slate-200 font-mono">
-                                    自動解鎖倒數：<span class="font-bold">{{ timeRemainingForExplanation }}</span>
+                                    {{ T('unlockIn') }}<span class="font-bold">{{ timeRemainingForExplanation }}</span>
                                 </div>
                             </div>
                         </div>
 
                         <div v-for="(q, i) in activeQuiz.questions" :key="i" class="bg-white rounded-2xl p-5 border border-slate-100 space-y-3">
                             <div class="flex justify-between gap-3">
-                                <h3 class="font-bold text-slate-800">第 {{ i + 1 }} 題　{{ q.title }}</h3>
+                                <h3 class="font-bold text-slate-800">{{ T('qn', i + 1) }}　<span v-if="myKeys[i]" class="font-mono text-xs text-slate-400 mr-1">{{ myKeys[i] }}</span>{{ qf(q, 'title') }}</h3>
                                 <span v-if="myGrades[i]" class="text-sm font-bold shrink-0"
-                                    :class="myGrades[i].credit === 1 ? 'text-green-600' : (myGrades[i].credit > 0 ? 'text-amber-600' : 'text-red-500')">{{ myGrades[i].passed }}/{{ myGrades[i].total }} 組通過</span>
+                                    :class="myGrades[i].credit === 1 ? 'text-green-600' : (myGrades[i].credit > 0 ? 'text-amber-600' : 'text-red-500')">{{ T('passed', myGrades[i].passed, myGrades[i].total) }}</span>
                             </div>
-                            <p v-if="myGrades[i] && myGrades[i].missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>缺少題目要求的語法：{{ myGrades[i].missing.join('、') }}（此題 0 分）</p>
-                            <pre class="bg-slate-900 text-slate-100 text-xs rounded-lg p-3 overflow-x-auto font-mono">{{ submittedAnswers[i] || '（未作答）' }}</pre>
-                            <p v-if="mySubmittedNotes[i]" class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 whitespace-pre-wrap"><b>我的標註：</b>{{ mySubmittedNotes[i] }}</p>
+                            <p v-if="myGrades[i] && myGrades[i].missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ T('missing', myGrades[i].missing.join(', ')) }}</p>
+                            <pre class="bg-slate-900 text-slate-100 text-xs rounded-lg p-3 overflow-x-auto font-mono">{{ submittedAnswers[i] || T('unanswered') }}</pre>
+                            <p v-if="mySubmittedNotes[i]" class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 whitespace-pre-wrap"><b>{{ T('myNoteLabel') }}</b>{{ mySubmittedNotes[i] }}</p>
                             <case-table v-if="myGrades[i]" :cases="myGrades[i].perCase"></case-table>
                         </div>
 
-                        <div class="text-center"><button @click="goToView('landing')" class="px-6 py-3 bg-slate-800 text-white rounded-xl font-bold hover:bg-slate-900">回到首頁</button></div>
                     </div>
 
                 </transition>
@@ -1228,9 +1211,9 @@
                     <div class="bg-slate-50 px-6 py-4 flex gap-3 justify-center">
                         <template v-if="modalState.type === 'confirm'">
                             <button @click="handleCancel"
-                                class="flex-1 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition">取消</button>
+                                class="flex-1 py-2.5 bg-white border border-slate-300 text-slate-700 font-bold rounded-xl hover:bg-slate-50 transition">{{ T('cancel') }}</button>
                             <button @click="handleConfirm"
-                                class="flex-1 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-200">確認</button>
+                                class="flex-1 py-2.5 bg-blue-600 text-white font-bold rounded-xl hover:bg-blue-700 transition shadow-lg shadow-blue-200">{{ T('confirm') }}</button>
                         </template>
                         <template v-else>
                             <button @click="handleConfirm"
@@ -1240,7 +1223,7 @@
                                 'bg-yellow-500 hover:bg-yellow-600 shadow-yellow-200 text-white': modalState.type === 'warning',
                                 'bg-blue-500 hover:bg-blue-600 shadow-blue-200': modalState.type === 'info'
                              }">
-                                確定
+                                {{ T('ok') }}
                             </button>
                         </template>
                     </div>
@@ -1376,15 +1359,16 @@ service cloud.firestore {
     match /results/{resultId} {
       allow create: if isStudent() && statusExists()
         && request.resource.data.keys().hasOnly(
-             ['quizId', 'uid', 'studentName', 'answers', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
+             ['quizId', 'uid', 'studentName', 'answers', 'qkeys', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
         && request.resource.data.keys().hasAll(
-             ['quizId', 'uid', 'studentName', 'answers', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
+             ['quizId', 'uid', 'studentName', 'answers', 'qkeys', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
         && request.resource.data.uid == request.auth.uid
         && resultId == request.resource.data.quizId + '_' + request.auth.uid
         && request.resource.data.quizId == status().get('activeQuizId', null)
         && request.resource.data.timestamp == request.time
         && request.resource.data.answers is list
         && request.resource.data.answers.size() <= 200
+        && request.resource.data.qkeys is list && request.resource.data.qkeys.size() == request.resource.data.answers.size()
         && request.resource.data.notes is list && request.resource.data.notes.size() <= 200
         && request.resource.data.marks is list && request.resource.data.marks.size() <= 200
         && request.resource.data.runLog is list && request.resource.data.runLog.size() <= 150
@@ -1508,18 +1492,28 @@ service cloud.firestore {
                 if (p.required != null && (!Array.isArray(p.required) || !p.required.every(isKnownRequirement))) {
                     return `${p.key}: required 含有不認得的項目`;
                 }
+                if (p.en != null) {
+                    const e = p.en;
+                    if (typeof e !== 'object' || Array.isArray(e) || !isStr(e.title, 200) || !e.title.trim() ||
+                        !isStr(e.desc, 5000) || !e.desc.trim() ||
+                        (e.input_fmt != null && !isStr(e.input_fmt, 2000)) || (e.output_fmt != null && !isStr(e.output_fmt, 2000))) {
+                        return `${p.key}: en 必須是 { title, desc, input_fmt, output_fmt } 字串（title、desc 不可空白）`;
+                    }
+                }
                 return null;
             };
+            const normalizeEn = (e) => ({ title: e.title, desc: e.desc, input_fmt: e.input_fmt || '', output_fmt: e.output_fmt || '' });
             const normalizeBankProblem = (p) => ({
                 key: p.key, kind: p.kind, rank: p.rank, title: p.title, desc: p.desc,
                 input_fmt: p.input_fmt || '', output_fmt: p.output_fmt || '',
                 cases: p.cases.map((c) => ({ input: c.input, output: c.output })),
                 required: Array.isArray(p.required) ? p.required.slice() : requirementsOf(p.desc),
                 validated: p.validated === true,
+                ...(p.en ? { en: normalizeEn(p.en) } : {}),
             });
 
             // ---- 試卷拆分：公開題目（只含一組範例）與答案文件（全部測資與必要語法）----
-            const PUBLIC_FIELDS = ['key', 'kind', 'rank', 'title', 'desc', 'input_fmt', 'output_fmt'];
+            const PUBLIC_FIELDS = ['key', 'kind', 'rank', 'title', 'desc', 'input_fmt', 'output_fmt', 'en'];
             const splitQuiz = (quiz) => {
                 const publicQuiz = clone(quiz);
                 const key = { problems: [] };
@@ -1582,8 +1576,9 @@ service cloud.firestore {
             const MAX_RUNLOG = 150, MAX_EVENTS = 200;
             // notes：每題一則標註（≤2000 字）；marks：每題「待檢查」旗標；
             // runLog：執行紀錄（只留最後 150 筆，程式碼 ≤1500 字、輸出 ≤300 字）；events：違規與作答事件（最後 200 筆）
-            const buildResultDoc = ({ quizId, uid, studentName, answers, violationCount, notes, marks, runLog, events }) => {
+            const buildResultDoc = ({ quizId, uid, studentName, answers, qkeys, violationCount, notes, marks, runLog, events }) => {
                 const ans = Array.from(answers, (a) => (a == null ? '' : String(a)));
+                const qk = Array.from({ length: ans.length }, (_, i) => clipText(qkeys && qkeys[i], 60));
                 const nts = Array.from({ length: ans.length }, (_, i) => clipText(notes && notes[i], 2000));
                 const mks = Array.from({ length: ans.length }, (_, i) => !!(marks && marks[i]));
                 const rl = (Array.isArray(runLog) ? runLog : []).slice(-MAX_RUNLOG).map((e) => ({
@@ -1592,9 +1587,57 @@ service cloud.firestore {
                 }));
                 const ev = (Array.isArray(events) ? events : []).slice(-MAX_EVENTS).map((e) => ({ t: Number(e.t) | 0, type: clipText(e.type, 30) }));
                 return {
-                    quizId, uid, studentName, answers: ans, notes: nts, marks: mks, runLog: rl, events: ev,
+                    quizId, uid, studentName, answers: ans, qkeys: qk, notes: nts, marks: mks, runLog: rl, events: ev,
                     violationCount: violationCount || 0,
                 };
+            };
+
+            // ---- 每位學生隨機出題：每個 Rank 恰好一題，三類（orig / practice / mock）題數可設定 ----
+            const hashSeed = (str) => {
+                let h = 1779033703 ^ String(str).length;
+                for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+                return () => { h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); return (h ^= h >>> 16) >>> 0; };
+            };
+            const makeRng = (seed) => {            // mulberry32，種子來自字串雜湊：同一個學生每次抽到同一份卷
+                let a = hashSeed(String(seed))();
+                return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+            };
+            const shuffle = (arr, rnd) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+            const ranksOf = (pool) => [...new Set(pool.map((p) => p.rank))].sort((a, b) => a - b);
+            const hasCandidate = (pool, kind, rank) => pool.some((p) => p.kind === kind && p.rank === rank);
+            const planKinds = (plan) => KINDS.flatMap((k) => Array(plan[k] | 0).fill(k));
+            const validateRandomPlan = (plan, pool) => {
+                if (!plan || typeof plan !== 'object') return '請設定各類出題題數';
+                for (const k of KINDS) if (!Number.isInteger(plan[k]) || plan[k] < 0) return '各類題數必須是 0 以上的整數';
+                const ranks = ranksOf(pool || []);
+                if (!ranks.length) return '題庫是空的';
+                const total = KINDS.reduce((a, k) => a + plan[k], 0);
+                if (total !== ranks.length) return `三類題數總和必須等於 Rank 數（${ranks.length}），目前是 ${total}`;
+                // 檢查是否存在可行的配置：每個 Rank 配一個類別，且該 Rank 在該類別有題目（簡單的配對搜尋）
+                const need = { ...plan };
+                const place = (i) => {
+                    if (i === ranks.length) return true;
+                    for (const k of KINDS) {
+                        if (need[k] > 0 && hasCandidate(pool, k, ranks[i])) { need[k]--; if (place(i + 1)) return true; need[k]++; }
+                    }
+                    return false;
+                };
+                return place(0) ? null : '題庫在某些 Rank 缺少所需類別的題目，無法湊出這個題數配置';
+            };
+            const drawRandomExam = ({ pool, plan, seed }) => {
+                const err = validateRandomPlan(plan, pool);
+                if (err) throw new Error(err);
+                const rnd = makeRng(seed);
+                const ranks = ranksOf(pool);
+                for (let attempt = 0; attempt < 200; attempt++) {
+                    const kinds = shuffle(planKinds(plan), rnd);        // 隨機決定哪幾個 Rank 抽哪一類
+                    if (!ranks.every((r, i) => hasCandidate(pool, kinds[i], r))) continue;
+                    return ranks.map((r, i) => {
+                        const cands = pool.filter((p) => p.kind === kinds[i] && p.rank === r);
+                        return cands[Math.floor(rnd() * cands.length)].key;
+                    });
+                }
+                throw new Error('無法抽出符合設定的題目');
             };
 
             const KEY_DELAY_MS = 30 * 60 * 1000;
@@ -1641,7 +1684,7 @@ service cloud.firestore {
             return {
                 validateBankProblem, normalizeBankProblem,
                 requirementsOf, isKnownRequirement, checkRequirements, outputsMatch,
-                splitQuiz, mergeQuiz, hasLeakedAnswers, gradeProblem, scoreFromCredits,
+                splitQuiz, mergeQuiz, hasLeakedAnswers, gradeProblem, scoreFromCredits, drawRandomExam, validateRandomPlan,
                 resultId, buildResultDoc, isKeyAvailable, problemStats, scoreDistribution, buildCsv,
             };
         })();
@@ -1805,6 +1848,98 @@ service cloud.firestore {
         (function () {
             const { createApp, ref, reactive, computed, onMounted, nextTick, watch } = Vue;
 
+            // ---- 學生端中／英文介面字典（教師端維持中文）----
+            const I18N = {
+                zh: {
+                    prep: '準備測驗', loginHint: '請使用學校 Google 帳號（@student.nqu.edu.tw）登入。使用其他 Google 帳號需經老師核准。',
+                    loginBtn: '以學校 Google 帳號登入', notSchool: '此帳號不是學校帳號', needApprove: '需要老師手動核准後才能作答。',
+                    reqBtn: '送出授權申請', reqSent: '已送出申請，請通知老師核准，核准後按下方按鈕。', recheck: '重新檢查',
+                    useSchool: '改用學校帳號登入', loggedIn: '已登入：', switchAcct: '切換帳號',
+                    enterName: '請輸入您的「學號及姓名」，系統將自動載入老師啟用的測驗', detected: '已偵測到進行中的測驗',
+                    waiting: '等待老師啟用測驗...', enter: '進入作答', examinee: '考生：',
+                    rules: '測驗中禁止複製貼上、切換視窗、開發者工具（F12），違規會記錄',
+                    violations: n => `違規 ${n} 次`, violationTip: '離開全螢幕、切換視窗、開啟開發者工具都會計次並記錄給老師',
+                    pyReady: 'Python 已就緒', pyError: 'Python 載入失敗', pyLoading: 'Python 載入中…',
+                    remain: '剩餘', submit: '交卷', submitting: '交卷中…', qn: n => `第 ${n} 題`,
+                    inFmt: '輸入格式', outFmt: '輸出格式', sampleIn: '範例輸入', sampleOut: '範例輸出',
+                    yourCode: '你的程式碼', editorHint: 'Tab = 4 空白 · Ctrl+Enter 執行', codePh: '# 在這裡撰寫 Python 程式',
+                    customIn: '自訂輸入（按「執行」時餵給 input()）', run: '執行', testSample: '測試範例', useSample: '帶入範例輸入',
+                    prev: '上一題', next: '下一題', running: '執行中…',
+                    timedOut: '執行逾時（超過 4 秒，可能是無窮迴圈或等待輸入）', runErr: '執行錯誤', samplePass: '範例通過',
+                    sampleFail: '範例輸出不符', runResult: '執行結果', shouldOut: '應輸出：',
+                    sampleNote: '「測試範例」只用範例輸入檢查；正式成績另有隱藏測資，交卷後由系統批改。',
+                    myNote: '本題標註', markReview: '標記為待檢查', notePh: '寫下這題的想法、疑問或待確認的地方（會隨試卷一起送出，並存在本機草稿）',
+                    saveNote: '儲存標註與紀錄', autosave: '作答內容每 0.5 秒自動存到本機；交卷時一併送出。',
+                    runLogTitle: n => `本題執行紀錄（${n}）`, noRun: '還沒有執行過。', mSample: '測試範例', mRun: '執行',
+                    okSample: '通過', okRun: '成功', badSample: '未通過', badRun: '失敗', noOutput: '（無輸出）',
+                    submitted: '已交卷', yourScore: '你的成績', grading: '批改中…', retry: '重試',
+                    scoreLater: '成績與測資將於老師開放後顯示，或在測驗結束且交卷滿 30 分鐘後自動開放。', unlockIn: '自動解鎖倒數：',
+                    passed: (a, b) => `${a}/${b} 組通過`, missing: (list) => `缺少題目要求的語法：${list}（此題 0 分）`,
+                    unanswered: '（未作答）', myNoteLabel: '我的標註：', gradeFail: '批改失敗：',
+                    noteSaved: '已儲存標註與紀錄', langBtn: 'English',
+                    aNotAuthT: '尚未授權', aNotAuth: '請先以學校 Google 帳號登入，或等待老師核准。',
+                    aNoQuizT: '無法開始', aNoQuiz: '目前沒有正在進行中的測驗，請等待老師啟用。',
+                    aMineT: '您的交卷紀錄', aMine: '目前沒有進行中的測驗，以下是您最近一次已開放成績的測驗。',
+                    aNotFoundT: '錯誤', aNotFound: '找不到該測驗，可能已被刪除。',
+                    aDoneT: '您已交卷', aDone: '此測驗您已經完成作答，以下是您的交卷紀錄。',
+                    aLoadFail: '載入測驗失敗', aTimeUpT: '時間到', aTimeUp: '作答時間已結束，系統自動為你交卷。',
+                    aSubmitConfirmT: '確認交卷', aBlanks: n => `還有 ${n} 題尚未作答。`, aSubmitConfirm: '交卷後就不能再修改，確定要交卷嗎？',
+                    aDone2: '系統已有您的交卷紀錄，以下是您的交卷內容。',
+                    aSubmitFailT: '交卷失敗', aSubmitFail: '測驗可能已被老師結束，或網路異常。您的程式碼仍保留在此頁，請告知老師。',
+                    aNoCodeT: '還沒寫程式', aNoCode: '請先在編輯區撰寫 Python 程式。',
+                    aFsT: '警告！請勿退出全螢幕', aFs: n => `測驗期間請保持全螢幕模式！\n請點擊確定以返回全螢幕。\n(違規次數: ${n})`,
+                    aTabT: '警告！偵測到離開測驗視窗', aTab: n => `測驗期間禁止切換頁面或縮小視窗！\n請立即回到測驗。\n(違規次數: ${n})`,
+                    aBlur: n => `測驗期間禁止切換到其他視窗或應用程式！\n(違規次數: ${n})`,
+                    aDevT: '警告！偵測到開發者工具', aDev: n => `測驗期間禁止開啟開發者工具（F12），請立即關閉。\n(違規次數: ${n})`,
+                    ok: '確定', cancel: '取消', confirm: '確認'
+                },
+                en: {
+                    prep: 'Get Ready', loginHint: 'Please sign in with your school Google account (@student.nqu.edu.tw). Other Google accounts need the teacher\'s approval.',
+                    loginBtn: 'Sign in with school Google account', notSchool: 'This is not a school account', needApprove: 'The teacher must approve it before you can take the exam.',
+                    reqBtn: 'Send approval request', reqSent: 'Request sent. Ask your teacher to approve it, then press the button below.', recheck: 'Check again',
+                    useSchool: 'Use a school account instead', loggedIn: 'Signed in: ', switchAcct: 'Switch account',
+                    enterName: 'Enter your student ID and name. The exam your teacher activated will load automatically.', detected: 'An exam is in progress',
+                    waiting: 'Waiting for the teacher to activate an exam...', enter: 'Start exam', examinee: 'Examinee: ',
+                    rules: 'Copy/paste, switching windows and developer tools (F12) are not allowed. Violations are recorded.',
+                    violations: n => `Violations: ${n}`, violationTip: 'Leaving fullscreen, switching windows or opening developer tools is counted and reported to the teacher',
+                    pyReady: 'Python ready', pyError: 'Python failed to load', pyLoading: 'Loading Python…',
+                    remain: 'Time left', submit: 'Submit', submitting: 'Submitting…', qn: n => `Question ${n}`,
+                    inFmt: 'Input format', outFmt: 'Output format', sampleIn: 'Sample input', sampleOut: 'Sample output',
+                    yourCode: 'Your code', editorHint: 'Tab = 4 spaces · Ctrl+Enter to run', codePh: '# Write your Python program here',
+                    customIn: 'Custom input (fed to input() when you press Run)', run: 'Run', testSample: 'Test sample', useSample: 'Use sample input',
+                    prev: 'Previous', next: 'Next', running: 'Running…',
+                    timedOut: 'Timed out (over 4 s: infinite loop, or waiting for input?)', runErr: 'Runtime error', samplePass: 'Sample passed',
+                    sampleFail: 'Sample output differs', runResult: 'Result', shouldOut: 'Expected: ',
+                    sampleNote: '"Test sample" only checks the sample input. Your official score uses hidden test cases and is graded after you submit.',
+                    myNote: 'Notes for this question', markReview: 'Mark for review', notePh: 'Write your ideas or doubts here (sent with your answers and kept in a local draft)',
+                    saveNote: 'Save notes & log', autosave: 'Your work is auto-saved locally every 0.5 s and sent when you submit.',
+                    runLogTitle: n => `Run log for this question (${n})`, noRun: 'Nothing has been run yet.', mSample: 'Test sample', mRun: 'Run',
+                    okSample: 'passed', okRun: 'ok', badSample: 'failed', badRun: 'failed', noOutput: '(no output)',
+                    submitted: 'Submitted', yourScore: 'Your score', grading: 'Grading…', retry: 'Retry',
+                    scoreLater: 'Your score and the test cases appear once the teacher releases them, or automatically 30 minutes after submission once the exam has ended.', unlockIn: 'Auto-unlock in: ',
+                    passed: (a, b) => `${a}/${b} cases passed`, missing: (list) => `Missing required syntax: ${list} (0 points for this question)`,
+                    unanswered: '(not answered)', myNoteLabel: 'My notes: ', gradeFail: 'Grading failed: ',
+                    noteSaved: 'Notes and log saved', langBtn: '中文',
+                    aNotAuthT: 'Not authorized', aNotAuth: 'Sign in with your school Google account first, or wait for the teacher\'s approval.',
+                    aNoQuizT: 'Cannot start', aNoQuiz: 'No exam is in progress. Please wait for the teacher to activate one.',
+                    aMineT: 'Your submission', aMine: 'No exam is in progress. Showing your most recent exam whose results have been released.',
+                    aNotFoundT: 'Error', aNotFound: 'Exam not found. It may have been deleted.',
+                    aDoneT: 'Already submitted', aDone: 'You have already finished this exam. Here is your submission.',
+                    aLoadFail: 'Failed to load the exam', aTimeUpT: 'Time is up', aTimeUp: 'The time limit has ended. Your exam is being submitted automatically.',
+                    aSubmitConfirmT: 'Submit exam', aBlanks: n => `${n} question(s) are still unanswered. `, aSubmitConfirm: 'You cannot change your answers after submitting. Submit now?',
+                    aDone2: 'A submission already exists for you. Here are your submitted answers.',
+                    aSubmitFailT: 'Submit failed', aSubmitFail: 'The exam may have been closed by the teacher, or the network failed. Your code is still on this page; please tell your teacher.',
+                    aNoCodeT: 'No code yet', aNoCode: 'Write a Python program in the editor first.',
+                    aFsT: 'Warning: do not leave fullscreen', aFs: n => `Stay in fullscreen during the exam!\nPress OK to return to fullscreen.\n(Violations: ${n})`,
+                    aTabT: 'Warning: you left the exam window', aTab: n => `Switching tabs or minimizing the window is not allowed during the exam!\nReturn to the exam now.\n(Violations: ${n})`,
+                    aBlur: n => `Switching to other windows or apps is not allowed during the exam!\n(Violations: ${n})`,
+                    aDevT: 'Warning: developer tools detected', aDev: n => `Developer tools (F12) are not allowed during the exam. Close them now.\n(Violations: ${n})`,
+                    ok: 'OK', cancel: 'Cancel', confirm: 'Confirm'
+                }
+            };
+            let savedLang = 'zh';
+            try { savedLang = localStorage.getItem('secpy_lang') === 'en' ? 'en' : 'zh'; } catch (e) { }
+
             // 在網址被 initApp 清理之前先記下是否使用 Emulator（僅供本機冒煙測試）
             const USE_EMULATOR = new URLSearchParams(window.location.search).get('emulator') === '1';
             // 測試用：自備 Pyodide 位置（僅限 Emulator 模式且只接受本機位址，避免被惡意連結導向外部腳本）
@@ -1871,7 +2006,13 @@ service cloud.firestore {
                     // --- State ---
                     const configInput = ref('');
                     const isConfigured = ref(false);
-                    const currentView = ref('landing');
+                    const lang = ref(savedLang);
+                    const T = (k, ...a) => { const v = (I18N[lang.value] && I18N[lang.value][k]) ?? I18N.zh[k]; return typeof v === 'function' ? v(...a) : v; };
+                    const toggleLang = () => { lang.value = lang.value === 'en' ? 'zh' : 'en'; try { localStorage.setItem('secpy_lang', lang.value); } catch (e) { } };
+                    // 題目文字：英文模式且題目有英文版時顯示英文，否則退回中文
+                    const qf = (q, f) => (lang.value === 'en' && q && q.en && q.en[f]) ? q.en[f] : (q ? q[f] : '');
+                    const currentView = ref('student-login');
+                    const isTeacherPage = ref(false);
 
                     // Settings
                     const showSettingsModal = ref(false);
@@ -1894,7 +2035,8 @@ service cloud.firestore {
                     const bankFileInput = ref(null);
                     const showCompose = ref(false);
                     const isSaving = ref(false);
-                    const compose = reactive({ id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null });
+                    const compose = reactive({ id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null, mode: 'manual', plan: { orig: 4, practice: 4, mock: 2 } });
+                    const previewKeys = ref([]);
                     const bankFilter = reactive({ kind: 'all', rank: 'all', q: '' });
                     const selectedCategory = ref('All');
 
@@ -1962,14 +2104,15 @@ service cloud.firestore {
 
                     onMounted(async () => {
                         const urlParams = new URLSearchParams(window.location.search);
-                        if (urlParams.has('mode') && urlParams.get('mode') === 'student') {
+                        // 沒有首頁：預設就是學生登入頁。教師後台只能用 ?mode=teacher 進入（頁面上沒有任何入口）。
+                        if (urlParams.get('mode') === 'teacher') {
+                            isTeacherPage.value = true;
+                            currentView.value = 'teacher-login';
+                        } else {
                             isStudentView.value = true;
+                            currentView.value = 'student-login';
                         }
                         await initApp();
-                        // If in student view and app is ready, go directly to student login
-                        if (isStudentView.value && isConfigured.value) {
-                            goToView('student-login');
-                        }
                     
                         // ... (原本的程式碼) ...
                     
@@ -2038,7 +2181,7 @@ service cloud.firestore {
                             if (open && !devtoolsOpen) {
                                 devtoolsOpen = true;
                                 if (flagViolation('devtools')) {
-                                    showAlert("警告！偵測到開發者工具", `測驗期間禁止開啟開發者工具（F12），請立即關閉。\n(違規次數: ${switchCount.value})`, "error");
+                                    showAlert(T('aDevT'), T('aDev', switchCount.value), "error");
                                 }
                             } else if (!open) { devtoolsOpen = false; }
                         }, 1000);
@@ -2060,7 +2203,7 @@ service cloud.firestore {
                                 const configObj = JSON.parse(decoded);
                                 localStorage.setItem('firebase_config', JSON.stringify(configObj));
                                 // Clean URL, but preserve student mode
-                                const cleanUrl = window.location.pathname + (urlParams.has('mode') ? '?mode=student' : '');
+                                const cleanUrl = window.location.pathname + (urlParams.get('mode') === 'teacher' ? '?mode=teacher' : (urlParams.has('mode') ? '?mode=student' : ''));
                                 window.history.replaceState({}, document.title, cleanUrl);
                             } catch (e) { console.error("Config decode failed", e); }
                         }
@@ -2095,7 +2238,8 @@ service cloud.firestore {
                                 if (u) {
                                     user.value = u;
                                     isAdmin.value = await checkAdmin(u);
-                                    await evaluateStudent(u);
+                                    if (isTeacherPage.value && isAdmin.value && currentView.value === 'teacher-login') goToView('teacher-dashboard');
+                                    if (!isTeacherPage.value) await evaluateStudent(u);
                                 } else {
                                     user.value = null;
                                     isAdmin.value = false;
@@ -2257,12 +2401,13 @@ service cloud.firestore {
                     // --- Navigation & Helper ---
                     const goToView = (view) => {
                         // 教師後台必須通過 admin 檢查，否則回到教師登入頁
+                        if (view === 'landing') view = isTeacherPage.value ? 'teacher-login' : 'student-login';
+                        if (isTeacherPage.value && view.startsWith('student')) view = 'teacher-login';
+                        if (!isTeacherPage.value && view.startsWith('teacher')) view = 'student-login';
                         if (view === 'teacher-dashboard' && !isAdmin.value) view = 'teacher-login';
                         currentView.value = view;
                         if (view === 'teacher-dashboard') { fetchQuizzes(); fetchBank(); }
-                        if (view === 'landing') {
-                            studentName.value = '';
-                        }
+
                         // Re-highlight when view changes
                         
                     };
@@ -2404,7 +2549,7 @@ service cloud.firestore {
                     const teacherLogout = async () => {
                         await auth.signOut();
                         isAdmin.value = false;
-                        goToView('landing');
+                        goToView('teacher-login');
                     };
 
                     const fetchQuizzes = () => {
@@ -2551,7 +2696,8 @@ service cloud.firestore {
                     };
 
                     const openCompose = () => {
-                        Object.assign(compose, { id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null });
+                        Object.assign(compose, { id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null, mode: 'manual', plan: { orig: 4, practice: 4, mock: 2 } });
+                        previewKeys.value = [];
                         Object.assign(bankFilter, { kind: 'all', rank: 'all', q: '' });
                         showCompose.value = true;
                     };
@@ -2562,16 +2708,29 @@ service cloud.firestore {
                             return;
                         }
                         const keys = (quiz.questions || []).map(q => q.key).filter(Boolean);
-                        const missing = keys.filter(k => !bankByKey.value[k]);
+                        const missing = quiz.mode === 'random' ? [] : keys.filter(k => !bankByKey.value[k]);
                         Object.assign(compose, {
                             id: quiz.id, title: quiz.title, category: quiz.category === '未分類' ? '' : quiz.category,
-                            timeLimit: quiz.timeLimit || 0, selected: keys.filter(k => bankByKey.value[k]), createdAt: quiz.createdAt || null
+                            timeLimit: quiz.timeLimit || 0, selected: keys.filter(k => bankByKey.value[k]), createdAt: quiz.createdAt || null,
+                            mode: quiz.mode === 'random' ? 'random' : 'manual',
+                            plan: quiz.mode === 'random' && quiz.plan ? { orig: quiz.plan.orig | 0, practice: quiz.plan.practice | 0, mock: quiz.plan.mock | 0 } : { orig: 4, practice: 4, mock: 2 }
                         });
                         Object.assign(bankFilter, { kind: 'all', rank: 'all', q: '' });
                         showCompose.value = true;
                         if (missing.length) showAlert("部分題目不在題庫", `以下題目在目前題庫找不到，儲存後會被移除：${missing.join('、')}`, "warning");
                     };
 
+                    const planTotal = computed(() => (Number(compose.plan.orig) || 0) + (Number(compose.plan.practice) || 0) + (Number(compose.plan.mock) || 0));
+                    const rankCount = computed(() => new Set(bank.value.map(p => p.rank)).size);
+                    const planError = computed(() => {
+                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock) };
+                        return QuizLogic.validateRandomPlan(plan, bank.value);
+                    });
+                    const drawPreview = () => {
+                        if (planError.value) { previewKeys.value = []; return; }
+                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock) };
+                        previewKeys.value = QuizLogic.drawRandomExam({ pool: bank.value, plan, seed: 'preview-' + Math.random() });
+                    };
                     const saveQuiz = async () => {
                         if (isSaving.value) return;
                         const title = compose.title.trim();
@@ -2580,14 +2739,25 @@ service cloud.firestore {
                         if (!Number.isInteger(timeLimit) || timeLimit < 0 || timeLimit > 600) {
                             showAlert("限時不正確", "限時請輸入 0–600 的整數分鐘。", "warning"); return;
                         }
-                        const probs = selectedProblems.value;
-                        if (!probs.length) { showAlert("尚未選題", "請至少選擇一題。", "warning"); return; }
+                        const isRandom = compose.mode === 'random';
+                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock) };
+                        let probs;
+                        if (isRandom) {
+                            // 隨機出題：把整個題庫放進試卷當題目池（學生端依 Rank 與各類題數抽題）
+                            probs = bank.value.slice().sort((a, b) => a.rank - b.rank || a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key));
+                            const planErr = QuizLogic.validateRandomPlan(plan, probs);
+                            if (planErr) { showAlert("題數設定有誤", planErr, "warning"); return; }
+                        } else {
+                            probs = selectedProblems.value;
+                            if (!probs.length) { showAlert("尚未選題", "請至少選擇一題。", "warning"); return; }
+                        }
                         if (compose.id && compose.id === activeQuizId.value) {
                             showAlert("測驗進行中", "進行中的試卷不能儲存修改，請先結束測驗。", "warning"); return;
                         }
                         let split;
                         try {
-                            split = QuizLogic.splitQuiz({ title, category: compose.category.trim() || '未分類', questions: probs });
+                            split = QuizLogic.splitQuiz({ title, category: compose.category.trim() || '未分類', questions: probs,
+                                ...(isRandom ? { mode: 'random', plan } : { mode: 'manual' }) });
                         } catch (e) { showAlert("題目有誤", e.message, "error"); return; }
                         const id = compose.id || db.collection('quizzes').doc().id;
                         const batch = db.batch();
@@ -2600,7 +2770,7 @@ service cloud.firestore {
                         try {
                             await batch.commit();
                             showCompose.value = false;
-                            showAlert("已儲存", `試卷「${title}」共 ${probs.length} 題。`, "success");
+                            showAlert("已儲存", isRandom ? `試卷「${title}」已儲存：每位學生從題庫隨機抽 ${plan.orig + plan.practice + plan.mock} 題（每個 Rank 一題：認證原題 ${plan.orig}、變化練習 ${plan.practice}、模擬測驗 ${plan.mock}）。` : `試卷「${title}」共 ${probs.length} 題。`, "success");
                         } catch (e) {
                             console.error(e);
                             showAlert("儲存失敗", e.message, "error");
@@ -2651,10 +2821,13 @@ service cloud.firestore {
                     const warmPython = () => { runPy('pass', '', 30000).catch(() => { }); };
 
                     // 以答案文件批改一份作答（answers = 每題程式碼）
-                    const gradeSubmission = async (key, answers, onStep) => {
+                    // order[i]：第 i 份答案對應到 key.problems 的第幾個（隨機出題時由 qkeys 轉換；固定試卷為 0..n-1）
+                    const gradeSubmission = async (key, answers, onStep, order) => {
                         const grades = [];
-                        for (let i = 0; i < key.problems.length; i++) {
-                            const kp = key.problems[i];
+                        const n = order ? order.length : key.problems.length;
+                        for (let i = 0; i < n; i++) {
+                            const kp = key.problems[order ? order[i] : i];
+                            if (!kp) throw new Error(`第 ${i + 1} 題找不到對應的測資`);
                             const raw = (answers || [])[i];
                             const code = typeof raw === 'string' ? raw : '';
                             const missing = code.trim() ? QuizLogic.checkRequirements(code, kp.required) : [];
@@ -2669,6 +2842,12 @@ service cloud.firestore {
                         return grades;
                     };
 
+                    // 由交卷文件的 qkeys 求出每份答案對應的題目池位置；舊文件沒有 qkeys 時依序對應
+                    const orderFor = (quiz, qkeys, n) => {
+                        const pool = (quiz.questions || []).map(q => q.key);
+                        if (!Array.isArray(qkeys) || !qkeys.some(Boolean)) return Array.from({ length: n }, (_, i) => i);
+                        return qkeys.map(k => pool.indexOf(k));
+                    };
                     let analyticsToken = 0;
                     const gradeCache = new Map();   // result id → { sig, grades }（交卷文件不可修改，快取安全）
                     let scoreChart = null;
@@ -2687,7 +2866,11 @@ service cloud.firestore {
                         selectedStudentResult.value = null;
                         analyticsTab.value = 'score';
                         analyticsData.value = [];
-                        analyticsQuestions.value = quiz.questions || [];
+                        const isRand = quiz.mode === 'random';
+                        const nRank = isRand ? ((quiz.plan.orig | 0) + (quiz.plan.practice | 0) + (quiz.plan.mock | 0)) : 0;
+                        analyticsQuestions.value = isRand
+                            ? Array.from({ length: nRank }, (_, i) => ({ key: '', title: `Rank ${i + 1}（隨機）` }))
+                            : (quiz.questions || []);
                         analyticsError.value = '';
                         analyticsProgress.running = false;
                         let key, rows;
@@ -2711,7 +2894,7 @@ service cloud.firestore {
                         for (let i = 0; i < rows.length; i++) {
                             if (token !== analyticsToken) return;
                             const r = analyticsData.value[i];
-                            const sig = JSON.stringify(r.answers || []);
+                            const sig = JSON.stringify([r.answers || [], r.qkeys || []]);
                             const cached = gradeCache.get(r.id);
                             let grades;
                             if (cached && cached.sig === sig) {
@@ -2719,7 +2902,7 @@ service cloud.firestore {
                             } else {
                                 try {
                                     await getRunner().reset();   // 每位學生都用全新的 Worker，避免程式碼互相影響
-                                    grades = await gradeSubmission(key, r.answers || []);
+                                    grades = await gradeSubmission(key, r.answers || [], null, orderFor(quiz, r.qkeys, (r.answers || []).length));
                                 } catch (e) {
                                     console.error(e);
                                     analyticsError.value = '批改中斷：' + e.message;
@@ -2752,6 +2935,10 @@ service cloud.firestore {
                             .map(s => ({ ...s, title: (qs[s.index] && qs[s.index].title) || '' }));
                     });
 
+                    const poolTitle = (k) => {
+                        const q = k && selectedAnalyticsQuiz.value && (selectedAnalyticsQuiz.value.questions || []).find(x => x.key === k);
+                        return q ? q.title : '';
+                    };
                     const runLogOf = (r, i) => (r.runLog || []).filter(e => e.q === i);
                     const viewStudentDetails = (r) => { if (r.grades) selectedStudentResult.value = r; };
                     const closeStudentDetails = () => { selectedStudentResult.value = null; };
@@ -2777,9 +2964,13 @@ service cloud.firestore {
                         const quiz = selectedAnalyticsQuiz.value;
                         if (!quiz || !gradedRows.value.length) return;
                         const qs = analyticsQuestions.value;
-                        const head = ['姓名', '總分', ...qs.map((q, i) => `第${i + 1}題 ${q.key || ''}（得分率%）`), '違規次數', '交卷時間'];
+                        const rand = quiz.mode === 'random';
+                        const head = ['姓名', '總分',
+                            ...qs.flatMap((q, i) => rand ? [`Rank ${i + 1} 題目代碼`, `Rank ${i + 1}（得分率%）`] : [`第${i + 1}題 ${q.key || ''}（得分率%）`]),
+                            '違規次數', '交卷時間'];
                         const rows = gradedRows.value.map(r => [
-                            r.studentName, r.score, ...qs.map((_, i) => Math.round((r.credits[i] || 0) * 100)),
+                            r.studentName, r.score,
+                            ...qs.flatMap((_, i) => rand ? [(r.qkeys && r.qkeys[i]) || '', Math.round((r.credits[i] || 0) * 100)] : [Math.round((r.credits[i] || 0) * 100)]),
                             r.violationCount, formatDate(r.timestamp)
                         ]);
                         const blob = new Blob([QuizLogic.buildCsv([head, ...rows])], { type: 'text/csv;charset=utf-8' });
@@ -2822,11 +3013,7 @@ service cloud.firestore {
                     const handleFullscreenChange = () => {
                         // 如果正在作答，且偵測到目前沒有全螢幕元素 (代表退出了全螢幕)
                         if (isTakingQuiz.value && !document.fullscreenElement && !document.webkitFullscreenElement && flagViolation('exit-fullscreen')) {
-                            showAlert(
-                                "警告！請勿退出全螢幕",
-                                `測驗期間請保持全螢幕模式！\n請點擊確定以返回全螢幕。\n(違規次數: ${switchCount.value})`,
-                                "error"
-                            );
+                            showAlert(T('aFsT'), T('aFs', switchCount.value), "error");
                             // 嘗試重新進入全螢幕 (通常需要使用者互動，所以放在 Alert 關閉後的邏輯會更好，這裡做盡力嘗試)
                             setTimeout(enterFullscreen, 100);
                         }
@@ -2839,11 +3026,7 @@ service cloud.firestore {
                             // 嘗試將視窗拉回焦點 (瀏覽器通常會阻擋此行為，但我們保留這行做最大努力嘗試)
                             window.focus();
 
-                            showAlert(
-                                "警告！偵測到離開測驗視窗",
-                                `測驗期間禁止切換頁面或縮小視窗！\n請立即回到測驗。\n(違規次數: ${switchCount.value})`,
-                                "error"
-                            );
+                            showAlert(T('aTabT'), T('aTab', switchCount.value), "error");
                         }
                     };
 
@@ -2853,7 +3036,7 @@ service cloud.firestore {
                             // 視窗仍顯示但失去焦點（切換到其他視窗／應用程式）：計一次違規並標題提醒
                             document.title = "⚠️ 請回到測驗！";
                             if (flagViolation('window-blur')) {
-                                showAlert("警告！偵測到離開測驗視窗", `測驗期間禁止切換到其他視窗或應用程式！\n(違規次數: ${switchCount.value})`, "error");
+                                showAlert(T('aTabT'), T('aBlur', switchCount.value), "error");
                             }
                         }
                     };
@@ -2870,7 +3053,7 @@ service cloud.firestore {
                     const saveDraft = () => {
                         const k = draftKey();
                         if (!k) return;
-                        try { localStorage.setItem(k, JSON.stringify({ startedAt: quizStartTime, codes: codes.value, stdins: stdins.value, notes: notes.value, marks: marks.value, runLog: runLog.value.slice(-150), events: events.value.slice(-200), violations: switchCount.value })); } catch (e) { /* 儲存空間滿了就算了 */ }
+                        try { localStorage.setItem(k, JSON.stringify({ startedAt: quizStartTime, qkeys: myKeys.value, codes: codes.value, stdins: stdins.value, notes: notes.value, marks: marks.value, runLog: runLog.value.slice(-150), events: events.value.slice(-200), violations: switchCount.value })); } catch (e) { /* 儲存空間滿了就算了 */ }
                     };
                     watch([codes, stdins, notes, marks], () => {
                         if (!isTakingQuiz.value) return;
@@ -2903,7 +3086,7 @@ service cloud.firestore {
                     });
                     watch(timeLeftMs, (v) => {
                         if (quizDeadline.value && v === 0 && isTakingQuiz.value && !isSubmitting.value) {
-                            showAlert("時間到", "作答時間已結束，系統自動為你交卷。", "warning");
+                            showAlert(T('aTimeUpT'), T('aTimeUp'), "warning");
                             submitQuiz(true);
                         }
                     });
@@ -2911,6 +3094,23 @@ service cloud.firestore {
                     const EMPTY_Q = { title: '', desc: '', rank: '', input_fmt: '', output_fmt: '', sample: { input: '', output: '' } };
                     const currentQuestion = computed(() => (activeQuiz.value && activeQuiz.value.questions[currentIdx.value]) || EMPTY_Q);
                     const mySubmittedNotes = ref([]);
+                    const myKeys = ref([]); // 目前這份卷子每題的題目代碼（交卷文件的 qkeys）
+
+                    // 依試卷組出這位學生的實際題目：隨機卷用 qkeys 從題目池取題，固定卷就是全部題目
+                    const buildExam = (id, quizData, qkeys) => {
+                        const pool = quizData.questions || [];
+                        if (quizData.mode !== 'random') {
+                            return { id, ...quizData, allQuestions: pool, order: null,
+                                     keys: pool.map(q => String(q.key || '').slice(0, 60)) };
+                        }
+                        const idx = qkeys.map(k => pool.findIndex(q => q.key === k));
+                        if (idx.some(i => i < 0)) throw new Error('題目池缺少已抽出的題目：請通知老師');
+                        return { id, ...quizData, allQuestions: pool, questions: idx.map(i => pool[i]), order: idx, keys: qkeys.slice() };
+                    };
+                    const drawKeysFor = (quizId, quizData) => QuizLogic.drawRandomExam({
+                        pool: (quizData.questions || []).map(q => ({ key: q.key, kind: q.kind, rank: q.rank })),
+                        plan: quizData.plan, seed: `${quizId}:${user.value.uid}`
+                    });
                     const currentOutput = computed(() => outputs.value[currentIdx.value] || null);
 
                     const resetGradeState = () => {
@@ -2923,7 +3123,7 @@ service cloud.firestore {
                         const i = currentIdx.value;
                         const q = activeQuiz.value.questions[i];
                         const code = codes.value[i] || '';
-                        if (!code.trim()) { showAlert("還沒寫程式", "請先在編輯區撰寫 Python 程式。", "info"); return; }
+                        if (!code.trim()) { showAlert(T('aNoCodeT'), T('aNoCode'), "info"); return; }
                         running.value = true;
                         outputs.value[i] = { pending: true };
                         try {
@@ -2963,14 +3163,17 @@ service cloud.firestore {
                         }
                     };
 
-                    const saveNote = () => { saveDraft(); noteSavedAt.value = Date.now(); showToast('已儲存標註與紀錄'); };
+                    const saveNote = () => { saveDraft(); noteSavedAt.value = Date.now(); showToast(T('noteSaved')); };
                     const runLogFor = (i) => runLog.value.filter(e => e.q === i).slice(-8).reverse();
                     const fmtSec = (t) => `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
                     const EVENT_LABEL = { start: '開始作答', resume: '重新進入', submit: '交卷', 'submit-auto': '時間到自動交卷', 'exit-fullscreen': '離開全螢幕', 'tab-hidden': '切換分頁', 'window-blur': '切換視窗', devtools: '開啟開發者工具', 'devtools-key': '按下開發者工具快捷鍵', copy: '嘗試複製', cut: '嘗試剪下', paste: '嘗試貼上', drop: '嘗試拖放', dragstart: '嘗試拖曳', 'clipboard-key': '按下複製貼上快捷鍵', 'clipboard-input': '嘗試貼上（輸入法）' };
                     const eventLabel = (t) => EVENT_LABEL[t] || t;
                     const restoreSubmitted = (quizDoc, r) => {
                         mySubmittedNotes.value = (r.notes || []).slice();
-                        activeQuiz.value = { id: quizDoc.id, ...quizDoc.data() };
+                        const qd = quizDoc.data();
+                        const exam = buildExam(quizDoc.id, qd, qd.mode === 'random' ? (r.qkeys || []) : []);
+                        activeQuiz.value = exam;
+                        myKeys.value = exam.keys.slice();
                         submittedAnswers.value = (r.answers || []).slice();
                         submissionTimestamp.value = r.timestamp ? r.timestamp.toMillis() : Date.now();
                         resetGradeState();
@@ -2990,7 +3193,7 @@ service cloud.firestore {
                                 const qd = await db.collection('quizzes').doc(id).get();
                                 if (!qd.exists) continue;
                                 restoreSubmitted(qd, mine.data());
-                                showAlert("您的交卷紀錄", "目前沒有進行中的測驗，以下是您最近一次已開放成績的測驗。", "info");
+                                showAlert(T('aMineT'), T('aMine'), "info");
                                 return true;
                             } catch (e) { console.error(e); }
                         }
@@ -2999,12 +3202,12 @@ service cloud.firestore {
 
                     const startQuiz = async () => {
                         if (studentAuth.value !== 'ok') {
-                            showAlert("尚未授權", "請先以學校 Google 帳號登入，或等待老師核准。", "warning");
+                            showAlert(T('aNotAuthT'), T('aNotAuth'), "warning");
                             return;
                         }
                         if (!activeQuizId.value) {
                             if (await openMyReleasedResult()) return;
-                            showAlert("無法開始", "目前沒有正在進行中的測驗，請等待老師啟用。", "warning");
+                            showAlert(T('aNoQuizT'), T('aNoQuiz'), "warning");
                             return;
                         }
                         try {
@@ -3012,21 +3215,32 @@ service cloud.firestore {
                             const mine = await db.collection('results')
                                 .doc(QuizLogic.resultId(activeQuizId.value, user.value.uid)).get();
                             const doc = await db.collection('quizzes').doc(activeQuizId.value).get();
-                            if (!doc.exists) { showAlert("錯誤", "找不到該測驗，可能已被刪除。", "error"); return; }
+                            if (!doc.exists) { showAlert(T('aNotFoundT'), T('aNotFound'), "error"); return; }
                             if (mine.exists) {
                                 restoreSubmitted(doc, mine.data());
-                                showAlert("您已交卷", "此測驗您已經完成作答，以下是您的交卷紀錄。", "info");
+                                showAlert(T('aDoneT'), T('aDone'), "info");
                                 return;
                             }
                             const quizData = doc.data();
-                            const n = (quizData.questions || []).length;
-                            activeQuiz.value = { id: doc.id, ...quizData };
+                            // 草稿鍵需要 activeQuiz.id，先暫放
+                            activeQuiz.value = { id: doc.id, questions: [] };
                             let draft = null;
                             try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch (e) { draft = null; }
+                            let qkeysNow = [];
+                            if (quizData.mode === 'random') {
+                                const pool = new Set((quizData.questions || []).map(q => q.key));
+                                const dk = draft && Array.isArray(draft.qkeys) ? draft.qkeys : null;
+                                qkeysNow = (dk && dk.length && dk.every(k => pool.has(k))) ? dk : drawKeysFor(doc.id, quizData);
+                                if (!(dk && qkeysNow === dk)) draft = null; // 題目變了就不沿用舊草稿的作答內容
+                            }
+                            const exam = buildExam(doc.id, quizData, qkeysNow);
+                            activeQuiz.value = exam;
+                            myKeys.value = exam.keys.slice();
+                            const n = exam.questions.length;
                             const okDraft = draft && typeof draft === 'object';
                             codes.value = Array.from({ length: n }, (_, i) => (okDraft && Array.isArray(draft.codes) && typeof draft.codes[i] === 'string') ? draft.codes[i] : '');
                             stdins.value = Array.from({ length: n }, (_, i) => (okDraft && Array.isArray(draft.stdins) && typeof draft.stdins[i] === 'string')
-                                ? draft.stdins[i] : quizData.questions[i].sample.input);
+                                ? draft.stdins[i] : exam.questions[i].sample.input);
                             outputs.value = Array.from({ length: n }, () => null);
                             notes.value = Array.from({ length: n }, (_, i) => (okDraft && Array.isArray(draft.notes) && typeof draft.notes[i] === 'string') ? draft.notes[i] : '');
                             marks.value = Array.from({ length: n }, (_, i) => !!(okDraft && Array.isArray(draft.marks) && draft.marks[i]));
@@ -3051,11 +3265,11 @@ service cloud.firestore {
                             goToView('quiz');
                             warmPython();
                             if (quizDeadline.value && Date.now() >= quizDeadline.value) {
-                                setTimeout(() => { showAlert("時間到", "作答時間已結束，系統自動為你交卷。", "warning"); submitQuiz(true); }, 300);
+                                setTimeout(() => { showAlert(T('aTimeUpT'), T('aTimeUp'), "warning"); submitQuiz(true); }, 300);
                             }
                         } catch (e) {
                             console.error(e);
-                            showAlert("錯誤", "載入測驗失敗", "error");
+                            showAlert(T('aNotFoundT'), T('aLoadFail'), "error");
                         }
                     };
 
@@ -3063,8 +3277,8 @@ service cloud.firestore {
                         if (isSubmitting.value) return;
                         if (auto !== true) {
                             const blanks = codes.value.filter(c => !(c || '').trim()).length;
-                            const ok = await showConfirm("確認交卷",
-                                (blanks ? `還有 ${blanks} 題尚未作答。` : '') + '交卷後就不能再修改，確定要交卷嗎？');
+                            const ok = await showConfirm(T('aSubmitConfirmT'),
+                                (blanks ? T('aBlanks', blanks) : '') + T('aSubmitConfirm'));
                             if (!ok) return;
                         }
                         logEvent(auto === true ? 'submit-auto' : 'submit');
@@ -3077,6 +3291,7 @@ service cloud.firestore {
                                 ...QuizLogic.buildResultDoc({
                                     quizId: activeQuiz.value.id, uid: user.value.uid, studentName: studentName.value,
                                     answers, violationCount: switchCount.value,
+                                    qkeys: myKeys.value,
                                     notes: notes.value, marks: marks.value, runLog: runLog.value, events: events.value
                                 }),
                                 timestamp: firebase.firestore.FieldValue.serverTimestamp()
@@ -3090,11 +3305,11 @@ service cloud.firestore {
                                 if (existing.exists) {
                                     document.exitFullscreen && document.fullscreenElement && document.exitFullscreen().catch(() => { });
                                     restoreSubmitted(await db.collection('quizzes').doc(activeQuiz.value.id).get(), existing.data());
-                                    showAlert("您已交卷", "系統已有您的交卷紀錄，以下是您的交卷內容。", "info");
+                                    showAlert(T('aDoneT'), T('aDone2'), "info");
                                     return;
                                 }
                             } catch (e2) { console.error(e2); }
-                            showAlert("交卷失敗", "測驗可能已被老師結束，或網路異常。您的程式碼仍保留在此頁，請告知老師。", "error");
+                            showAlert(T('aSubmitFailT'), T('aSubmitFail'), "error");
                             return;
                         }
                         isSubmitting.value = false;
@@ -3140,12 +3355,12 @@ service cloud.firestore {
                         if (!answerKey.value || grading.value) return;
                         grading.value = true; gradeError.value = ''; gradingDone.value = 0;
                         try {
-                            const grades = await gradeSubmission(answerKey.value, submittedAnswers.value, n => { gradingDone.value = n; });
+                            const grades = await gradeSubmission(answerKey.value, submittedAnswers.value, n => { gradingDone.value = n; }, activeQuiz.value.order || null);
                             myGrades.value = grades;
                             myScore.value = QuizLogic.scoreFromCredits(grades.map(g => g.credit));
                         } catch (e) {
                             console.error(e);
-                            gradeError.value = '批改失敗：' + e.message;
+                            gradeError.value = T('gradeFail') + e.message;
                         } finally { grading.value = false; }
                     };
 
@@ -3197,7 +3412,7 @@ service cloud.firestore {
                     // --- 模板用到的值 ---
                     return {
                         configInput, isConfigured, parseAndSaveConfig, clearFirebaseConfig,
-                        showSettingsModal, showConfigEdit, showTutorialModal, shareUrl, studentShareUrl, isStudentView,
+                        lang, T, toggleLang, qf, isTeacherPage, myKeys, showSettingsModal, showConfigEdit, showTutorialModal, shareUrl, studentShareUrl, isStudentView,
                         openQrModal, closeQrModal, showQrModal, qrModalTitle, toggleSettings, resetConfig, copyShareUrl, copyRules, rulesText,
                         pendingRequests, approvedStudents, approveStudent, rejectStudent, revokeStudent,
                         studentAuth, studentEmail, studentLogin, studentLogout, recheckStudent, requestAccess, checkConfigAndGo,
@@ -3208,12 +3423,12 @@ service cloud.firestore {
                         isAdmin, teacherLogin, teacherLogout, quizzes, activeQuizId, selectedCategory, uniqueCategories, filteredQuizzes, getActiveQuizTitle,
                         activateQuiz, deactivateQuiz, releaseQuiz, activeQuizReleased, formatDate,
                         bank, bankLoading, bankFileInput, importBankFile, kindLabel, showCompose, compose, bankFilter, filteredBank, selectedProblems,
-                        openCompose, editQuiz, saveQuiz, isSaving, duplicateQuiz, deleteQuiz, toggleSelect, moveSelected, selectAllFiltered,
+                        planTotal, rankCount, planError, drawPreview, previewKeys, bankByKey, openCompose, editQuiz, saveQuiz, isSaving, duplicateQuiz, deleteQuiz, toggleSelect, moveSelected, selectAllFiltered,
                         // Analytics
                         viewAnalytics, closeAnalytics, showAnalytics, selectedAnalyticsQuiz, analyticsData, analyticsQuestions, analyticsProgress, analyticsError,
                         analyticsTab, gradedRows, scoreSummary, problemStatsView, selectedStudentResult, viewStudentDetails, closeStudentDetails, exportCSV, getScoreColor,
                         // Student
-                        switchCount, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, studentName, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
+                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, studentName, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
                         runCode, onEditorKey, submitQuiz, isSubmitting, quizTimerDisplay, timeLeftMs, timeLeftDisplay,
                         quizStatusConfig, keyAvailable, answerKey, timeRemainingForExplanation,
                         submittedAnswers, myGrades, myScore, grading, gradingDone, gradeError, gradeMine,
