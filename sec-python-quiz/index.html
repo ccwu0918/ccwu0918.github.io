@@ -29,6 +29,9 @@
         .code-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: #1e293b; padding-bottom: 32px; border-radius: 12px; }
         .code-input { position: relative; display: block; width: 100%; background: transparent; color: transparent; caret-color: #0f172a;
             resize: vertical; overflow: auto; outline: none; border-radius: 12px; }
+        /* 輸入法組字中：文字原本是透明的（疊在高亮層上），組字時改成可見並加底色，才看得到正在輸入的中文 */
+        .code-wrap.composing .code-layer { visibility: hidden; }
+        .code-wrap.composing .code-input { color: #1e293b; background: #fffbeb; }
         .code-input::selection { background: rgba(56, 189, 248, .35); }
         .code-input::placeholder { color: #94a3b8; }
         .code-view { margin: 0; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; overflow-x: auto; white-space: pre;
@@ -406,6 +409,10 @@
                                     <i class="fa-regular fa-eye-slash mr-2"></i>解析: 已隱藏
                                 </button>
                             </div>
+                            <button @click="openLive" data-testid="open-live"
+                                class="relative z-10 bg-white/90 text-emerald-700 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-white transition shadow-md flex items-center whitespace-nowrap mr-2">
+                                <i class="fa-solid fa-satellite-dish mr-2"></i> 即時監看
+                            </button>
                             <button @click="deactivateQuiz"
                                 class="relative z-10 bg-white text-green-700 px-5 py-2.5 rounded-xl text-sm font-bold hover:bg-green-50 transition shadow-md flex items-center whitespace-nowrap">
                                 <i class="fa-solid fa-stop mr-2"></i> 結束測驗
@@ -687,6 +694,59 @@
                             </div>
                         </div>
 
+                        <!-- 即時監看 Modal：作答中學生的進度、違規與目前程式碼 -->
+                        <div v-if="showLive" data-testid="live-modal"
+                            class="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm">
+                            <div class="bg-white rounded-2xl w-full max-w-6xl max-h-[92vh] flex flex-col shadow-2xl">
+                                <div class="p-5 border-b border-slate-100 flex flex-wrap justify-between items-center gap-3">
+                                    <div>
+                                        <h3 class="text-xl font-bold text-slate-800"><i class="fa-solid fa-satellite-dish text-emerald-500 mr-2"></i>即時監看：{{ getActiveQuizTitle }}</h3>
+                                        <p class="text-xs text-slate-400">學生每 20 秒回報一次，切換題目與違規時立即回報；超過 60 秒沒有回報標示「可能離線」。</p>
+                                    </div>
+                                    <button @click="closeLive" class="text-slate-400 hover:text-slate-700 text-xl"><i class="fa-solid fa-xmark"></i></button>
+                                </div>
+                                <div class="p-5 overflow-y-auto space-y-4">
+                                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                                        <div class="bg-slate-50 rounded-xl p-3"><div class="text-xs text-slate-400">作答中</div><div class="text-2xl font-bold" data-testid="live-taking">{{ liveSummary.taking }}</div></div>
+                                        <div class="bg-slate-50 rounded-xl p-3"><div class="text-xs text-slate-400">已交卷</div><div class="text-2xl font-bold text-green-600">{{ liveSummary.submitted }}</div></div>
+                                        <div class="bg-slate-50 rounded-xl p-3"><div class="text-xs text-slate-400">有違規</div><div class="text-2xl font-bold text-red-500">{{ liveSummary.violators }}</div></div>
+                                        <div class="bg-slate-50 rounded-xl p-3"><div class="text-xs text-slate-400">可能離線</div><div class="text-2xl font-bold text-amber-500">{{ liveSummary.stale }}</div></div>
+                                    </div>
+                                    <div class="overflow-x-auto">
+                                        <table class="w-full text-sm">
+                                            <thead><tr class="text-left text-slate-400 border-b">
+                                                <th class="py-2 pr-3">學號</th><th class="pr-3">姓名 / E-mail</th><th class="pr-3">狀態</th><th class="pr-3">目前題</th><th class="pr-3">各題進度</th><th class="pr-3">違規</th><th class="pr-3">最近事件</th><th class="pr-3">更新</th><th></th></tr></thead>
+                                            <tbody>
+                                                <template v-for="r in liveRows" :key="r.id">
+                                                    <tr class="border-b border-slate-50" :class="r.violations > 0 ? 'bg-red-50/40' : ''" data-testid="live-row">
+                                                        <td class="py-2 pr-3 font-mono text-xs">{{ r.sid }}</td>
+                                                        <td class="pr-3"><div class="font-medium">{{ r.nm }}</div><div class="text-xs text-slate-400 font-mono break-all">{{ r.email || '-' }}</div></td>
+                                                        <td class="pr-3 text-xs whitespace-nowrap">
+                                                            <span v-if="r.status === 'submitted'" class="px-2 py-0.5 rounded bg-green-50 text-green-700">已交卷</span>
+                                                            <span v-else-if="r.stale" class="px-2 py-0.5 rounded bg-amber-50 text-amber-700">可能離線</span>
+                                                            <span v-else class="px-2 py-0.5 rounded bg-sky-50 text-sky-700">作答中</span>
+                                                        </td>
+                                                        <td class="pr-3">{{ r.q ? '第 ' + r.q + ' 題' : '-' }}</td>
+                                                        <td class="pr-3 whitespace-nowrap">
+                                                            <span v-for="(c, i) in r.progressList" :key="i" class="inline-block w-4 h-4 mr-0.5 rounded text-[9px] text-center leading-4"
+                                                                :class="[c === '1' ? 'bg-green-500 text-white' : 'bg-slate-200 text-slate-500', (i + 1) === r.q && r.status !== 'submitted' ? 'ring-2 ring-sky-400' : '']">{{ i + 1 }}</span>
+                                                            <span class="text-xs text-slate-400 ml-1">{{ r.answered || 0 }}/{{ r.total || 0 }}</span>
+                                                        </td>
+                                                        <td class="pr-3 font-bold" :class="r.violations > 0 ? 'text-red-500' : 'text-slate-300'">{{ r.violations || 0 }}</td>
+                                                        <td class="pr-3 text-xs" :class="r.lastEventBad ? 'text-red-500 font-bold' : 'text-slate-500'">{{ r.lastEvent ? eventLabel(r.lastEvent) : '-' }}</td>
+                                                        <td class="pr-3 text-xs text-slate-400 whitespace-nowrap">{{ r.ago }}</td>
+                                                        <td><button v-if="r.codeNow" @click="liveOpenUid = (liveOpenUid === r.uid ? '' : r.uid)" class="text-violet-600 hover:underline text-xs whitespace-nowrap">{{ liveOpenUid === r.uid ? '收起程式碼' : '目前程式碼' }}</button></td>
+                                                    </tr>
+                                                    <tr v-if="liveOpenUid === r.uid"><td colspan="9" class="pb-3"><pre class="code-view" v-html="highlight(r.codeNow)"></pre></td></tr>
+                                                </template>
+                                                <tr v-if="liveRows.length === 0"><td colspan="9" class="py-10 text-center text-slate-400">還沒有學生進入此測驗</td></tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- 成績與批改 Modal -->
                         <div v-if="showAnalytics"
                             class="fixed inset-0 z-40 bg-black/50 flex items-center justify-center p-4 backdrop-blur-sm">
@@ -912,6 +972,16 @@
 
                                         <!-- VIEW: Quiz Taking（程式作答）-->
                     <div v-else-if="currentView === 'quiz'" class="max-w-6xl mx-auto w-full">
+                        <!-- 離開全螢幕時蓋住題目，點任何地方或按鈕即回到全螢幕 -->
+                        <div v-if="needFs" data-testid="fs-overlay" @click="enterFullscreen"
+                            class="fixed inset-0 z-[100] bg-slate-900/95 flex items-center justify-center p-6 text-center cursor-pointer">
+                            <div class="max-w-md text-white">
+                                <div class="text-5xl mb-4 text-amber-400"><i class="fa-solid fa-expand"></i></div>
+                                <h3 class="text-2xl font-bold mb-2">{{ T('fsTitle') }}</h3>
+                                <p class="text-slate-300 mb-6 whitespace-pre-line">{{ T('fsMsg', switchCount) }}</p>
+                                <button @click.stop="enterFullscreen" class="px-6 py-3 bg-amber-500 hover:bg-amber-600 rounded-xl font-bold text-white shadow-lg">{{ T('fsBtn') }}</button>
+                            </div>
+                        </div>
                         <div class="mb-4 flex justify-between items-center flex-wrap gap-2">
                             <span class="text-slate-500 font-medium">{{ T('examinee') }}{{ studentName }}<span class="ml-3 text-xs text-slate-400">{{ T('rules') }}</span></span>
                             <div class="flex items-center gap-2 flex-wrap">
@@ -974,9 +1044,9 @@
                                         <span class="text-sm font-bold text-slate-600"><i class="fa-brands fa-python mr-1 text-sky-500"></i>{{ T('yourCode') }}</span>
                                         <span class="text-xs text-slate-400">{{ T('editorHint') }}</span>
                                     </div>
-                                    <div class="code-wrap">
+                                    <div class="code-wrap" :class="{ composing }">
                                         <pre class="code-layer" ref="hlLayer" aria-hidden="true" v-html="hlCode + '\n'"></pre>
-                                        <textarea v-model="codes[currentIdx]" @keydown="onEditorKey" @scroll="syncHl" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+                                        <textarea v-model="codes[currentIdx]" @keydown="onEditorKey" @scroll="syncHl" @compositionstart="composing = true" @compositionend="composing = false" @blur="composing = false" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
                                             rows="12" :placeholder="T('codePh')" class="code-input"></textarea>
                                     </div>
                                     <div>
@@ -1486,9 +1556,22 @@ service cloud.firestore {
 
     // 作答名單：學生進入作答、交卷時記錄學號/姓名/E-mail 與狀態（email 取自登入身分，不能偽造；停權之類的狀態只有教師能設定）
     match /student_sessions/{sessionId} {
+      // 即時監看欄位（皆為選填）：目前題號、已作答題數、總題數、違規次數、最近事件、各題進度、目前題目的程式碼
+      function liveOk() {
+        let d = request.resource.data;
+        return (!('q' in d) || (d.q is int && d.q >= 0 && d.q <= 99))
+          && (!('answered' in d) || (d.answered is int && d.answered >= 0 && d.answered <= 99))
+          && (!('total' in d) || (d.total is int && d.total >= 0 && d.total <= 99))
+          && (!('violations' in d) || (d.violations is int && d.violations >= 0 && d.violations <= 9999))
+          && (!('lastEvent' in d) || (d.lastEvent is string && d.lastEvent.size() <= 30))
+          && (!('progress' in d) || (d.progress is string && d.progress.size() <= 100))
+          && (!('codeNow' in d) || (d.codeNow is string && d.codeNow.size() <= 1500));
+      }
       allow create, update: if isStudent() && statusExists()
         && request.resource.data.keys().hasAll(['quizId', 'uid', 'email', 'name', 'status', 'updatedAt'])
-        && request.resource.data.keys().hasOnly(['quizId', 'uid', 'email', 'name', 'status', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['quizId', 'uid', 'email', 'name', 'status', 'updatedAt',
+             'q', 'answered', 'total', 'violations', 'lastEvent', 'progress', 'codeNow'])
+        && liveOk()
         && request.resource.data.uid == request.auth.uid
         && sessionId == request.resource.data.quizId + '_' + request.auth.uid
         && request.resource.data.quizId == status().get('activeQuizId', null)
@@ -1673,10 +1756,12 @@ service cloud.firestore {
             const parseIdentity = (email, name) => {
                 const em = String(email || ''), nm = String(name || '').trim();
                 const mm = nm.match(/^([A-Za-z]?\d{6,})\s*[-_\s]\s*(.+)$/);
-                const pure = mm ? mm[2].trim() : nm;
+                let pure = mm ? mm[2].trim() : nm;
                 let studentId = '-';
-                if (em.toLowerCase().endsWith(SCHOOL_MAIL)) studentId = em.slice(0, em.length - SCHOOL_MAIL.length);
-                else if (mm) studentId = mm[1];
+                if (em.toLowerCase().endsWith(SCHOOL_MAIL)) {
+                    studentId = em.slice(0, em.length - SCHOOL_MAIL.length);
+                    if (studentId && nm.toLowerCase().startsWith(studentId.toLowerCase())) pure = nm.slice(studentId.length).replace(/^[\s\-_]+/, '');
+                } else if (mm) studentId = mm[1];
                 return { studentId, name: pure, email: em };
             };
 
@@ -2132,6 +2217,7 @@ service cloud.firestore {
             const I18N = {
                 zh: {
                     prep: '準備測驗', loginHint: '請使用您的 Google 帳號登入，系統將自動記錄您的身份並進入測驗。學校帳號為 @student.nqu.edu.tw；使用其他 Google 帳號需經老師核准。',
+                    fsTitle: '請回到全螢幕', fsMsg: n => `測驗中必須保持全螢幕。\n點擊畫面任何位置或下方按鈕即可返回。（目前違規 ${n} 次）`, fsBtn: '返回全螢幕',
                     loggedAs: '已登入身分：', logout: '登出', reqLabel: '必須使用', bothLbl: '中英對照', otherLang: '英文',
                     loginBtn: 'Google 帳號登入', notSchool: '此帳號不是學校帳號', needApprove: '需要老師手動核准後才能作答。',
                     reqBtn: '送出授權申請', reqSent: '已送出申請，請通知老師核准，核准後按下方按鈕。', recheck: '重新檢查',
@@ -2177,6 +2263,7 @@ service cloud.firestore {
                 },
                 en: {
                     prep: 'Prepare Quiz', loginHint: 'Please sign in with your Google account. Your identity is recorded automatically and you will enter the exam. School accounts end with @student.nqu.edu.tw; other Google accounts need the teacher\'s approval.',
+                    fsTitle: 'Return to fullscreen', fsMsg: n => `You must stay in fullscreen during the exam.\nClick anywhere or the button below to return. (Violations: ${n})`, fsBtn: 'Return to fullscreen',
                     loggedAs: 'Logged in as: ', logout: 'Logout', reqLabel: 'Must use', bothLbl: 'Bilingual', otherLang: 'Chinese',
                     loginBtn: 'Sign in with Google', notSchool: 'This is not a school account', needApprove: 'The teacher must approve it before you can take the exam.',
                     reqBtn: 'Send approval request', reqSent: 'Request sent. Ask your teacher to approve it, then press the button below.', recheck: 'Check again',
@@ -2404,7 +2491,8 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
-                        { date: '2026/12/15', desc: '學生登入改為自動帶入 Google 身分（準備測驗／已登入身分：姓名 (E-mail)／等待老師啟用測驗...），學校帳號免輸入學號姓名；新增 student_sessions 作答名單，教師分析頁顯示學號、姓名、E-mail、狀態（含作答中未交卷）、得分與「重設考試」操作，CSV 增加學號與 E-mail；題目標題、說明、輸入／輸出格式與「必須使用」項目提供中英對照（可開關），教師端題庫與分析頁標題中英並列。' },
+                        { date: '2026/12/15', desc: '測驗中離開全螢幕會蓋上遮罩並要求返回（點擊任何位置即可）；輸入法組字時程式碼區顯示底色與輸入中的中文；教師端新增「即時監看」：作答中學生的目前題號、各題進度、違規次數與最近事件、目前程式碼、可能離線提示。' },
+                    { date: '2026/12/15', desc: '學生登入改為自動帶入 Google 身分（準備測驗／已登入身分：姓名 (E-mail)／等待老師啟用測驗...），學校帳號免輸入學號姓名；新增 student_sessions 作答名單，教師分析頁顯示學號、姓名、E-mail、狀態（含作答中未交卷）、得分與「重設考試」操作，CSV 增加學號與 E-mail；題目標題、說明、輸入／輸出格式與「必須使用」項目提供中英對照（可開關），教師端題庫與分析頁標題中英並列。' },
                     { date: '2026/12/15', desc: '每份試卷可個別開關「允許／禁止重複作答」「自動批改」「解析」；自動批改由教師端批改並回寫成績（學生無法自行改分數）。' },
                         { date: '2026/12/15', desc: '防竄改：開始作答時間與隨機抽題名額改由伺服器規則把關（attempts／slots），限時以伺服器時間計算（寬限 3 分鐘）。舊版隨機試卷需重新建立。' },
                         { date: '2026/12/15', desc: '新增專業級（Expert）認證原題 40 題（E-Rank1-1 ~ E-Rank10-4），題庫共 130 題；隨機出題可設定專業級題數；學生端中／英文切換。' },
@@ -2799,6 +2887,50 @@ service cloud.firestore {
                             showAlert("申請失敗", e.message, "error");
                         }
                     };
+
+                    // --- 即時監看（教師）：訂閱啟用中測驗的 student_sessions ---
+                    const showLive = ref(false);
+                    const liveRaw = ref([]);
+                    const liveNow = ref(Date.now());
+                    const liveOpenUid = ref('');
+                    let liveUnsub = null, liveTick = null, liveQuizId = null;
+                    const BAD_EVENTS = ['exit-fullscreen', 'tab-hidden', 'window-blur', 'devtools', 'devtools-key', 'copy', 'cut', 'paste', 'drop', 'dragstart', 'clipboard-key'];
+                    const subscribeLive = () => {
+                        if (liveUnsub) { liveUnsub(); liveUnsub = null; }
+                        liveQuizId = activeQuizId.value;
+                        liveRaw.value = [];
+                        if (!liveQuizId) return;
+                        liveUnsub = db.collection('student_sessions').where('quizId', '==', liveQuizId).onSnapshot(
+                            snap => { liveRaw.value = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) })); },
+                            e => console.error(e));
+                    };
+                    const openLive = () => {
+                        showLive.value = true; liveOpenUid.value = '';
+                        subscribeLive();
+                        liveNow.value = Date.now();
+                        liveTick = setInterval(() => { liveNow.value = Date.now(); }, 1000);
+                    };
+                    const closeLive = () => {
+                        showLive.value = false;
+                        if (liveUnsub) { liveUnsub(); liveUnsub = null; }
+                        if (liveTick) { clearInterval(liveTick); liveTick = null; }
+                        liveRaw.value = [];
+                    };
+                    watch(activeQuizId, () => { if (showLive.value) subscribeLive(); });
+                    const fmtAgo = (sec) => sec < 5 ? '剛剛' : (sec < 60 ? sec + ' 秒前' : Math.floor(sec / 60) + ' 分前');
+                    const liveRows = computed(() => liveRaw.value.map(x => {
+                        const idt = QuizLogic.parseIdentity(x.email, x.name);
+                        const ms = x.updatedAt && x.updatedAt.toMillis ? x.updatedAt.toMillis() : liveNow.value;
+                        const sec = Math.max(0, Math.round((liveNow.value - ms) / 1000));
+                        return { ...x, sid: idt.studentId, nm: idt.name || x.name, ago: fmtAgo(sec), stale: x.status === 'taking' && sec > 60,
+                            progressList: String(x.progress || '').split(''), lastEventBad: BAD_EVENTS.includes(x.lastEvent) };
+                    }).sort((a, b) => (b.violations || 0) - (a.violations || 0) || String(a.sid).localeCompare(String(b.sid))));
+                    const liveSummary = computed(() => ({
+                        taking: liveRows.value.filter(r => r.status === 'taking' && !r.stale).length,
+                        submitted: liveRows.value.filter(r => r.status === 'submitted').length,
+                        violators: liveRows.value.filter(r => (r.violations || 0) > 0).length,
+                        stale: liveRows.value.filter(r => r.stale).length
+                    }));
 
                     // --- Teacher Logic ---
                     // 學生授權：待核准申請與已核准名單（只在教師登入時訂閱）
@@ -3375,6 +3507,7 @@ service cloud.firestore {
                         if (now - lastViolationAt < 1500) return false;
                         lastViolationAt = now;
                         switchCount.value++;
+                        touchSession('taking', true);
                         return true;
                     };
                     const toastMsg = ref('');
@@ -3384,12 +3517,21 @@ service cloud.firestore {
                     // --- 新增：全螢幕狀態監聽 ---
                     const handleFullscreenChange = () => {
                         // 如果正在作答，且偵測到目前沒有全螢幕元素 (代表退出了全螢幕)
-                        if (isTakingQuiz.value && !document.fullscreenElement && !document.webkitFullscreenElement && flagViolation('exit-fullscreen')) {
-                            showAlert(T('aFsT'), T('aFs', switchCount.value), "error");
-                            // 嘗試重新進入全螢幕 (通常需要使用者互動，所以放在 Alert 關閉後的邏輯會更好，這裡做盡力嘗試)
-                            setTimeout(enterFullscreen, 100);
-                        }
+                        const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                        if (isTakingQuiz.value && !inFs) {
+                            flagViolation('exit-fullscreen');
+                            needFs.value = true;              // 蓋上遮罩；瀏覽器要求使用者操作才能重新全螢幕，所以由遮罩的點擊來還原
+                            setTimeout(enterFullscreen, 100); // 盡力嘗試（多半會被擋）
+                        } else if (inFs) needFs.value = false;
                     };
+                    const needFs = ref(false);
+                    const composing = ref(false);
+                    // 保險：全螢幕事件漏掉時（例如某些瀏覽器快捷鍵），每秒檢查；遮罩出現時任何點擊/按鍵都嘗試回到全螢幕
+                    setInterval(() => {
+                        const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                        needFs.value = !!(isTakingQuiz.value && currentView.value === 'quiz' && !inFs);
+                    }, 1000);
+                    ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if (needFs.value) enterFullscreen(); }, true));
 
                     // --- 修改：視窗切換/失去焦點監聽器 ---
                     const handleVisibilityChange = () => {
@@ -3708,7 +3850,8 @@ service cloud.firestore {
                             saveDraft();
                             goToView('quiz');
                             warmPython();
-                            touchSession('taking');
+                            touchSession('taking', true);
+                            startLive();
                             if (quizDeadline.value && Date.now() >= quizDeadline.value) {
                                 setTimeout(() => { showAlert(T('aTimeUpT'), T('aTimeUp'), "warning"); submitQuiz(true); }, 300);
                             }
@@ -3719,16 +3862,35 @@ service cloud.firestore {
                     };
 
                     // 作答名單（student_sessions）：進入作答與交卷時記錄學號/姓名/E-mail/狀態，供教師分析頁顯示（盡力而為，失敗不影響作答）
-                    const touchSession = async (status) => {
+                    const liveFields = () => {
+                        const cs = codes.value || [], ev = events.value || [];
+                        const has = (c) => !!(c || '').trim();
+                        return {
+                            q: currentIdx.value + 1, answered: cs.filter(has).length, total: cs.length, violations: switchCount.value,
+                            lastEvent: ev.length ? String(ev[ev.length - 1].type).slice(0, 30) : '',
+                            progress: cs.map(c => has(c) ? '1' : '0').join('').slice(0, 100),
+                            codeNow: String(cs[currentIdx.value] || '').slice(0, 1500)
+                        };
+                    };
+                    let lastTouchAt = 0;
+                    const touchSession = async (status, force) => {
                         try {
                             const u = user.value, qid = activeQuiz.value && activeQuiz.value.id;
                             if (!u || !qid) return;
+                            const now = Date.now();
+                            if (!force && status === 'taking' && now - lastTouchAt < 3000) return;
+                            lastTouchAt = now;
                             await db.collection('student_sessions').doc(QuizLogic.resultId(qid, u.uid)).set({
                                 quizId: qid, uid: u.uid, email: u.email || '', name: String(studentName.value || '').slice(0, 100),
-                                status, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                                status, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), ...liveFields()
                             });
                         } catch (e) { console.warn('student_sessions', e); }
                     };
+                    // 即時監看：作答中每 20 秒回報一次（含目前題號、進度、違規、程式碼），切題與違規時立即回報
+                    let liveTimer = null;
+                    const startLive = () => { stopLive(); liveTimer = setInterval(() => { if (isTakingQuiz.value) touchSession('taking', true); }, 20000); };
+                    const stopLive = () => { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } };
+                    watch(currentIdx, () => { if (isTakingQuiz.value) touchSession('taking'); });
 
                     const submitQuiz = async (auto) => {
                         if (isSubmitting.value) return;
@@ -3770,7 +3932,8 @@ service cloud.firestore {
                             return;
                         }
                         isSubmitting.value = false;
-                        touchSession('submitted');
+                        stopLive();
+                        touchSession('submitted', true);
                         try {
                             const saved = await resultRef.get();
                             const ts = saved.data() && saved.data().timestamp;
@@ -3971,7 +4134,7 @@ service cloud.firestore {
                         viewAnalytics, closeAnalytics, showAnalytics, selectedAnalyticsQuiz, analyticsData, analyticsQuestions, analyticsProgress, analyticsError,
                         analyticsTab, gradedRows, scoreSummary, problemStatsView, selectedStudentResult, viewStudentDetails, closeStudentDetails, resetExam, exportCSV, getScoreColor,
                         // Student
-                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, studentName, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
+                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, showLive, liveRows, liveSummary, liveOpenUid, openLive, closeLive, studentName, needFs, composing, enterFullscreen, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
                         runCode, onEditorKey, submitQuiz, isSubmitting, quizTimerDisplay, timeLeftMs, timeLeftDisplay,
                         quizStatusConfig, keyAvailable, answerKey, timeRemainingForExplanation,
                         submittedAnswers, myGrades, myScore, grading, gradingDone, gradeError, gradeMine,
