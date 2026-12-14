@@ -646,7 +646,7 @@
                                                     class="flex items-start gap-3 p-3 cursor-pointer hover:bg-slate-50">
                                                     <input type="checkbox" :checked="compose.selected.includes(p.key)" @change="toggleSelect(p.key)" class="mt-1">
                                                     <div class="min-w-0">
-                                                        <div class="text-sm font-bold text-slate-700 truncate">{{ p.title }}</div>
+                                                        <div class="text-sm font-bold text-slate-700 truncate">{{ bt(p) }}</div>
                                                         <div class="text-xs text-slate-400 flex gap-2 flex-wrap">
                                                             <span class="font-mono">{{ p.key }}</span>
                                                             <span>{{ kindLabel(p.kind) }}</span>
@@ -667,7 +667,7 @@
                                             <ol class="border border-slate-200 rounded-xl max-h-80 overflow-y-auto divide-y divide-slate-100">
                                                 <li v-for="(p, i) in selectedProblems" :key="p.key" class="flex items-center gap-2 p-2 text-sm">
                                                     <span class="w-6 text-center text-slate-400">{{ i + 1 }}</span>
-                                                    <span class="flex-1 truncate">{{ p.title }}</span>
+                                                    <span class="flex-1 truncate">{{ bt(p) }}</span>
                                                     <button @click="moveSelected(i, -1)" :disabled="i === 0" class="px-1 text-slate-400 hover:text-slate-700 disabled:opacity-20"><i class="fa-solid fa-arrow-up"></i></button>
                                                     <button @click="moveSelected(i, 1)" :disabled="i === selectedProblems.length - 1" class="px-1 text-slate-400 hover:text-slate-700 disabled:opacity-20"><i class="fa-solid fa-arrow-down"></i></button>
                                                     <button @click="toggleSelect(p.key)" class="px-1 text-slate-300 hover:text-red-500"><i class="fa-solid fa-xmark"></i></button>
@@ -733,10 +733,12 @@
                                         <div class="overflow-x-auto">
                                             <table class="w-full text-sm">
                                                 <thead><tr class="text-left text-slate-400 border-b">
-                                                    <th class="py-2 pr-3">姓名</th><th class="pr-3">總分</th><th class="pr-3">各題得分</th><th class="pr-3">違規</th><th class="pr-3">交卷時間</th><th></th></tr></thead>
+                                                    <th class="py-2 pr-3">學號</th><th class="pr-3">姓名 / E-mail</th><th class="pr-3">狀態</th><th class="pr-3">總分</th><th class="pr-3">各題得分</th><th class="pr-3">違規</th><th class="pr-3">交卷時間</th><th></th></tr></thead>
                                                 <tbody>
                                                     <tr v-for="r in analyticsData" :key="r.id" class="border-b border-slate-50">
-                                                        <td class="py-2 pr-3 font-medium">{{ r.studentName }}</td>
+                                                        <td class="py-2 pr-3 font-mono text-xs">{{ r.sid || '-' }}</td>
+                                                        <td class="pr-3"><div class="font-medium">{{ r.name || r.studentName }}</div><div class="text-xs text-slate-400 font-mono break-all">{{ r.email || '-' }}</div></td>
+                                                        <td class="pr-3 text-xs"><span v-if="r.pending" class="px-2 py-0.5 rounded bg-amber-50 text-amber-700">作答中／未交卷</span><span v-else class="px-2 py-0.5 rounded bg-green-50 text-green-700">已交卷</span></td>
                                                         <td class="pr-3 font-bold" :class="r.grades ? getScoreColor(r.score) : 'text-slate-300'">{{ r.grades ? r.score : '…' }}</td>
                                                         <td class="pr-3">
                                                             <span v-for="(g, i) in (r.grades || [])" :key="i" class="inline-block w-5 h-5 mr-0.5 rounded text-[10px] text-center leading-5 text-white"
@@ -745,9 +747,9 @@
                                                         </td>
                                                         <td class="pr-3" :class="r.violationCount > 0 ? 'text-red-500 font-bold' : 'text-slate-400'">{{ r.violationCount }}</td>
                                                         <td class="pr-3 text-slate-400">{{ formatDate(r.timestamp) }}</td>
-                                                        <td><button @click="viewStudentDetails(r)" :disabled="!r.grades" class="text-violet-600 hover:underline disabled:opacity-30">查看程式碼</button></td>
+                                                        <td class="whitespace-nowrap"><button @click="viewStudentDetails(r)" :disabled="!r.grades" class="text-violet-600 hover:underline disabled:opacity-30 mr-2">查看程式碼</button><button @click="resetExam(r)" class="text-red-500 hover:underline">重設考試</button></td>
                                                     </tr>
-                                                    <tr v-if="analyticsData.length === 0"><td colspan="6" class="py-10 text-center text-slate-400">還沒有人交卷</td></tr>
+                                                    <tr v-if="analyticsData.length === 0"><td colspan="9" class="py-10 text-center text-slate-400">還沒有人交卷</td></tr>
                                                 </tbody>
                                             </table>
                                         </div>
@@ -787,7 +789,7 @@
                                             <span class="truncate">第 {{ i + 1 }} 題　<span v-if="selectedStudentResult.qkeys && selectedStudentResult.qkeys[i]" class="font-mono text-xs text-slate-400 mr-1">{{ selectedStudentResult.qkeys[i] }}</span>{{ poolTitle(selectedStudentResult.qkeys && selectedStudentResult.qkeys[i]) || (analyticsQuestions[i] && analyticsQuestions[i].title) }}</span>
                                             <span :class="g.credit === 1 ? 'text-green-600' : (g.credit > 0 ? 'text-amber-600' : 'text-red-500')">{{ g.passed }}/{{ g.total }} 組通過</span>
                                         </div>
-                                        <p v-if="g.missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>缺少題目要求的語法：{{ g.missing.join('、') }}（此題 0 分）</p>
+                                        <p v-if="g.missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>缺少題目要求的語法：{{ g.missing.join('、') }}（此題 0 分）／Missing required syntax: {{ g.missing.map(r => reqLabel(r, true)).join(', ') }}</p>
                                         <pre class="code-view" v-html="highlight(selectedStudentResult.answers[i] || '（未作答）')"></pre>
                                         <case-table :cases="g.perCase"></case-table>
                                         <p v-if="selectedStudentResult.notes && selectedStudentResult.notes[i]" class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 whitespace-pre-wrap"><b>學生標註<span v-if="selectedStudentResult.marks && selectedStudentResult.marks[i]">（待檢查）</span>：</b>{{ selectedStudentResult.notes[i] }}</p>
@@ -871,15 +873,8 @@
                                 <button @click="studentLogout" class="mt-3 text-slate-400 text-sm hover:text-slate-600">{{ T('useSchool') }}</button>
                             </div>
 
-                            <!-- 已授權：輸入學號姓名後進入 -->
+                            <!-- 已授權：自動帶入 Google 身分，等待老師啟用後進入 -->
                             <div v-else>
-                                <p class="text-slate-400 text-sm mb-2">{{ T('loggedIn') }}<span class="break-all">{{ studentEmail }}</span>
-                                    <button @click="studentLogout" class="ml-1 text-sky-600 hover:underline">{{ T('switchAcct') }}</button></p>
-                                <p class="text-slate-400 text-sm mb-4">{{ T('enterName') }}</p>
-
-                                <input type="text" v-model="studentName" placeholder="s110312345-王小明" maxlength="100"
-                                    class="w-full p-3 border border-slate-200 rounded-xl mb-4 focus:ring-2 focus:ring-sky-500 outline-none text-center">
-
                                 <div v-if="activeQuizId" class="mb-4 text-center">
                                     <span
                                         class="text-xs font-bold text-green-600 bg-green-50 px-3 py-1 rounded-full animate-pulse">
@@ -892,7 +887,22 @@
                                     </span>
                                 </div>
 
-                                <button @click="startQuiz" :disabled="!studentName"
+                                <div class="bg-sky-50 border border-sky-100 p-4 rounded-2xl mb-4 text-left flex justify-between items-center" data-testid="identity-box">
+                                    <div class="min-w-0 flex-1 pr-2">
+                                        <p class="text-xs font-bold text-sky-700">{{ T('loggedAs') }}</p>
+                                        <p class="text-sm font-bold text-slate-800 mt-1 break-all">{{ identityLabel }}</p>
+                                    </div>
+                                    <button @click="studentLogout"
+                                        class="text-xs bg-red-100 text-red-600 px-3 py-1.5 rounded-xl hover:bg-red-200 font-bold transition flex-shrink-0">{{ T('logout') }}</button>
+                                </div>
+
+                                <template v-if="!isSchoolAcct">
+                                    <p class="text-slate-400 text-sm mb-2">{{ T('enterName') }}</p>
+                                    <input type="text" v-model="studentName" placeholder="s110312345-王小明" maxlength="100"
+                                        class="w-full p-3 border border-slate-200 rounded-xl mb-4 focus:ring-2 focus:ring-sky-500 outline-none text-center">
+                                </template>
+
+                                <button @click="startQuiz" :disabled="!studentName || !activeQuizId"
                                     class="w-full py-3 bg-sky-500 text-white rounded-xl font-bold hover:bg-sky-600 transition disabled:opacity-50 disabled:cursor-not-allowed shadow-lg shadow-sky-200">
                                     {{ T('enter') }}
                                 </button>
@@ -940,11 +950,18 @@
                                     <div class="flex items-center gap-2 flex-wrap">
                                         <h3 class="text-lg font-bold text-slate-800">{{ T('qn', currentIdx + 1) }}　{{ qf(currentQuestion, 'title') }}</h3>
                                         <span class="text-xs px-2 py-0.5 bg-violet-50 text-violet-600 rounded">Rank {{ currentQuestion.rank }}</span>
+                                        <label class="ml-auto text-xs text-slate-500 flex items-center gap-1 cursor-pointer select-none"><input type="checkbox" v-model="showBoth" data-testid="both-toggle">{{ T('bothLbl') }}</label>
                                     </div>
+                                    <div v-if="showBoth && qo(currentQuestion, 'title')" class="text-sm text-slate-400 -mt-2">{{ qo(currentQuestion, 'title') }}</div>
                                     <p class="text-slate-700 whitespace-pre-wrap text-sm leading-relaxed">{{ qf(currentQuestion, 'desc') }}</p>
+                                    <p v-if="showBoth && qo(currentQuestion, 'desc')" class="text-slate-400 whitespace-pre-wrap text-xs leading-relaxed border-l-2 border-slate-200 pl-2" data-testid="desc-other">{{ qo(currentQuestion, 'desc') }}</p>
+                                    <div v-if="reqList(currentQuestion).length" class="flex flex-wrap items-center gap-1.5 text-xs" data-testid="req-chips">
+                                        <span class="font-bold text-slate-400">{{ T('reqLabel') }}{{ showBoth ? ' / Must use' : '' }}：</span>
+                                        <span v-for="r in reqList(currentQuestion)" :key="r" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">{{ reqLabel(r) }}<span v-if="showBoth" class="text-amber-500"> / {{ reqLabel(r, true) }}</span></span>
+                                    </div>
                                     <div class="grid md:grid-cols-2 gap-3 text-sm">
-                                        <div v-if="currentQuestion.input_fmt"><div class="text-xs font-bold text-slate-400 mb-1">{{ T('inFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(currentQuestion, 'input_fmt') }}</div></div>
-                                        <div v-if="currentQuestion.output_fmt"><div class="text-xs font-bold text-slate-400 mb-1">{{ T('outFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(currentQuestion, 'output_fmt') }}</div></div>
+                                        <div v-if="currentQuestion.input_fmt"><div class="text-xs font-bold text-slate-400 mb-1">{{ T('inFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(currentQuestion, 'input_fmt') }}</div><div v-if="showBoth && qo(currentQuestion, 'input_fmt')" class="whitespace-pre-wrap text-slate-400 text-xs mt-1">{{ qo(currentQuestion, 'input_fmt') }}</div></div>
+                                        <div v-if="currentQuestion.output_fmt"><div class="text-xs font-bold text-slate-400 mb-1">{{ T('outFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(currentQuestion, 'output_fmt') }}</div><div v-if="showBoth && qo(currentQuestion, 'output_fmt')" class="whitespace-pre-wrap text-slate-400 text-xs mt-1" data-testid="out-other">{{ qo(currentQuestion, 'output_fmt') }}</div></div>
                                     </div>
                                     <div class="grid md:grid-cols-2 gap-3">
                                         <div><div class="text-xs font-bold text-slate-400 mb-1">{{ T('sampleIn') }}</div><pre class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-xs font-mono whitespace-pre-wrap min-h-[2.5rem]">{{ qs(currentQuestion).input }}</pre></div>
@@ -1056,7 +1073,7 @@
                                 <span v-if="myGrades[i]" class="text-sm font-bold shrink-0"
                                     :class="myGrades[i].credit === 1 ? 'text-green-600' : (myGrades[i].credit > 0 ? 'text-amber-600' : 'text-red-500')">{{ T('passed', myGrades[i].passed, myGrades[i].total) }}</span>
                             </div>
-                            <p v-if="myGrades[i] && myGrades[i].missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ T('missing', myGrades[i].missing.join(', ')) }}</p>
+                            <p v-if="myGrades[i] && myGrades[i].missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ T('missing', reqLabels(myGrades[i].missing).join(', ')) }}</p>
                             <pre class="code-view" v-html="highlight(submittedAnswers[i] || T('unanswered'))"></pre>
                             <p v-if="mySubmittedNotes[i]" class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 whitespace-pre-wrap"><b>{{ T('myNoteLabel') }}</b>{{ mySubmittedNotes[i] }}</p>
                             <case-table v-if="myGrades[i]" :cases="myGrades[i].perCase"></case-table>
@@ -1445,8 +1462,10 @@ service cloud.firestore {
                  && get(/databases/$(database)/documents/slots/$(request.resource.data.slotId)).data.quizId == request.resource.data.quizId)
               : !('slotId' in request.resource.data));
       }
+      // 已交過卷時只有「允許重複作答」的試卷能建立（涵蓋舊資料：有交卷但當時沒有開始作答紀錄）
       allow create: if isStudent() && statusExists() && attemptShapeOk()
-        && !exists(resultPath(request.resource.data.quizId));
+        && (!exists(resultPath(request.resource.data.quizId))
+            || get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('allowRepeat', false) == true);
       // 允許重複作答的試卷：上一次已交卷（交卷時間不早於本次開始時間）才能重新開始，進行中不能重設計時
       allow update: if isStudent() && statusExists() && attemptShapeOk()
         && get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('allowRepeat', false) == true
@@ -1465,11 +1484,28 @@ service cloud.firestore {
           get(attemptPath(resource.data.quizId)).data.get('slotId', '') == slotId);
     }
 
+    // 作答名單：學生進入作答、交卷時記錄學號/姓名/E-mail 與狀態（email 取自登入身分，不能偽造；停權之類的狀態只有教師能設定）
+    match /student_sessions/{sessionId} {
+      allow create, update: if isStudent() && statusExists()
+        && request.resource.data.keys().hasAll(['quizId', 'uid', 'email', 'name', 'status', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['quizId', 'uid', 'email', 'name', 'status', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && sessionId == request.resource.data.quizId + '_' + request.auth.uid
+        && request.resource.data.quizId == status().get('activeQuizId', null)
+        && request.resource.data.email == request.auth.token.get('email', '')
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.status in ['taking', 'submitted']
+        && request.resource.data.updatedAt == request.time;
+      allow read: if isAdmin() || (signedIn() && sessionId.matches('.+_' + request.auth.uid));
+      allow delete: if isAdmin();
+    }
+
     // 作答結果（answers = 每題一份 Python 程式碼）：每人每份測驗只能建立一次，不可修改
     match /results/{resultId} {
       function newResultOk() {
         return request.resource.data.keys().hasOnly(
-             ['quizId', 'uid', 'studentName', 'answers', 'qkeys', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
+             ['quizId', 'uid', 'studentName', 'studentEmail', 'answers', 'qkeys', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
+        && (!('studentEmail' in request.resource.data) || request.resource.data.studentEmail == request.auth.token.get('email', ''))
         && request.resource.data.keys().hasAll(
              ['quizId', 'uid', 'studentName', 'answers', 'qkeys', 'notes', 'marks', 'runLog', 'events', 'violationCount', 'timestamp'])
         && request.resource.data.uid == request.auth.uid
@@ -1608,6 +1644,40 @@ service cloud.firestore {
                 const m = String(desc || '').match(/註：程式碼中必須使用([^\n]*)/);
                 if (!m) return [];
                 return m[1].replace(/[。.\s]+$/, '').split('、').map((x) => x.trim()).filter(Boolean);
+            };
+
+            const knownRequirements = () => Object.keys(CHECKS);
+            // 「必須使用」項目的英文對照；沒有對照的（或未知項目）原樣回傳
+            const REQ_EN = {
+                'end參數': 'the end= argument', 'sep參數': 'the sep= argument',
+                'input函式': 'the input() function', 'print函式': 'the print() function', 'split函式': 'the split() method', 'join函式': 'the join() method',
+                'format函式': 'the format() method', 'float函式': 'the float() function', 'str函式': 'the str() function', 'int函式': 'the int() function',
+                'len函式': 'the len() function', 'eval函式': 'the eval() function', 'bool函式': 'the bool() function', 'range函式': 'the range() function', 'map函式': 'the map() function',
+                '算術運算子': 'arithmetic operators', '字串連接運算子': 'the string concatenation operator', '字串重複運算子': 'the string repetition operator',
+                '字串片段運算子': 'the string slicing operator', '比較運算子': 'comparison operators', '邏輯運算子': 'logical operators', '位元運算子': 'bitwise operators',
+                '識別運算子': 'the identity operator (is)', '歸屬運算子': 'the membership operator (in)',
+                '簡單決策(if, if else, if-elif-…-else)': 'simple decisions (if, if-else, if-elif-...-else)',
+                '簡單迴圈(for)': 'a simple for loop', '簡單迴圈(while)': 'a simple while loop', '簡單迴圈': 'a simple loop (for or while)',
+                '%佔位符': 'the % placeholder', 'f-strings': 'f-strings',
+                'list函式': 'the list() function', 'tuple函式': 'the tuple() function', 'set函式': 'the set() function', 'dict函式': 'the dict() function',
+                'open函式': 'the open() function', 'write函式': 'the write() method', 'close函式': 'the close() method',
+                'def語法': 'a def function definition', 'datetime套件': 'the datetime module', 'math套件': 'the math module',
+                '兩層以上的巢狀if語法（須使用Tab或四格空格）': 'nested if statements at least two levels deep (indent with a Tab or four spaces)',
+                '兩層以上的巢狀for語法（須使用Tab或四格空格）': 'nested for loops at least two levels deep (indent with a Tab or four spaces)',
+                '兩層以上的巢狀while語法（須使用Tab或四格空格）': 'nested while loops at least two levels deep (indent with a Tab or four spaces)',
+            };
+            const requirementLabel = (r, lang) => (lang === 'en' && Object.prototype.hasOwnProperty.call(REQ_EN, r)) ? REQ_EN[r] : r;
+
+            // 登入身分：學校帳號的學號取自 email 前綴；個人帳號從「學號-姓名」格式拆出，沒有則為 -
+            const SCHOOL_MAIL = '@student.nqu.edu.tw';
+            const parseIdentity = (email, name) => {
+                const em = String(email || ''), nm = String(name || '').trim();
+                const mm = nm.match(/^([A-Za-z]?\d{6,})\s*[-_\s]\s*(.+)$/);
+                const pure = mm ? mm[2].trim() : nm;
+                let studentId = '-';
+                if (em.toLowerCase().endsWith(SCHOOL_MAIL)) studentId = em.slice(0, em.length - SCHOOL_MAIL.length);
+                else if (mm) studentId = mm[1];
+                return { studentId, name: pure, email: em };
             };
 
             // 回傳缺少的項目；不認得的項目視為缺少（不會讓學生白拿分數）
@@ -1784,7 +1854,7 @@ service cloud.firestore {
             const MAX_RUNLOG = 150, MAX_EVENTS = 200;
             // notes：每題一則標註（≤2000 字）；marks：每題「待檢查」旗標；
             // runLog：執行紀錄（只留最後 150 筆，程式碼 ≤1500 字、輸出 ≤300 字）；events：違規與作答事件（最後 200 筆）
-            const buildResultDoc = ({ quizId, uid, studentName, answers, qkeys, violationCount, notes, marks, runLog, events }) => {
+            const buildResultDoc = ({ quizId, uid, studentName, studentEmail, answers, qkeys, violationCount, notes, marks, runLog, events }) => {
                 const ans = Array.from(answers, (a) => (a == null ? '' : String(a)));
                 const qk = Array.from({ length: ans.length }, (_, i) => clipText(qkeys && qkeys[i], 60));
                 const nts = Array.from({ length: ans.length }, (_, i) => clipText(notes && notes[i], 2000));
@@ -1797,6 +1867,7 @@ service cloud.firestore {
                 return {
                     quizId, uid, studentName, answers: ans, qkeys: qk, notes: nts, marks: mks, runLog: rl, events: ev,
                     violationCount: violationCount || 0,
+                    ...(studentEmail ? { studentEmail: String(studentEmail) } : {}),
                 };
             };
 
@@ -1892,7 +1963,7 @@ service cloud.firestore {
 
             return {
                 validateBankProblem, normalizeBankProblem, highlightPython,
-                requirementsOf, isKnownRequirement, checkRequirements, outputsMatch,
+                requirementsOf, isKnownRequirement, checkRequirements, outputsMatch, knownRequirements, requirementLabel, parseIdentity,
                 splitQuiz, mergeQuiz, hasLeakedAnswers, gradeProblem, scoreFromCredits, drawRandomExam, validateRandomPlan,
                 resultId, buildResultDoc, isKeyAvailable, problemStats, scoreDistribution, buildCsv,
             };
@@ -2060,8 +2131,9 @@ service cloud.firestore {
             // ---- 學生端中／英文介面字典（教師端維持中文）----
             const I18N = {
                 zh: {
-                    prep: '準備測驗', loginHint: '請使用學校 Google 帳號（@student.nqu.edu.tw）登入。使用其他 Google 帳號需經老師核准。',
-                    loginBtn: '以學校 Google 帳號登入', notSchool: '此帳號不是學校帳號', needApprove: '需要老師手動核准後才能作答。',
+                    prep: '準備測驗', loginHint: '請使用您的 Google 帳號登入，系統將自動記錄您的身份並進入測驗。學校帳號為 @student.nqu.edu.tw；使用其他 Google 帳號需經老師核准。',
+                    loggedAs: '已登入身分：', logout: '登出', reqLabel: '必須使用', bothLbl: '中英對照', otherLang: '英文',
+                    loginBtn: 'Google 帳號登入', notSchool: '此帳號不是學校帳號', needApprove: '需要老師手動核准後才能作答。',
                     reqBtn: '送出授權申請', reqSent: '已送出申請，請通知老師核准，核准後按下方按鈕。', recheck: '重新檢查',
                     useSchool: '改用學校帳號登入', loggedIn: '已登入：', switchAcct: '切換帳號',
                     enterName: '請輸入您的「學號及姓名」，系統將自動載入老師啟用的測驗', detected: '已偵測到進行中的測驗',
@@ -2104,8 +2176,9 @@ service cloud.firestore {
                     ok: '確定', cancel: '取消', confirm: '確認'
                 },
                 en: {
-                    prep: 'Get Ready', loginHint: 'Please sign in with your school Google account (@student.nqu.edu.tw). Other Google accounts need the teacher\'s approval.',
-                    loginBtn: 'Sign in with school Google account', notSchool: 'This is not a school account', needApprove: 'The teacher must approve it before you can take the exam.',
+                    prep: 'Prepare Quiz', loginHint: 'Please sign in with your Google account. Your identity is recorded automatically and you will enter the exam. School accounts end with @student.nqu.edu.tw; other Google accounts need the teacher\'s approval.',
+                    loggedAs: 'Logged in as: ', logout: 'Logout', reqLabel: 'Must use', bothLbl: 'Bilingual', otherLang: 'Chinese',
+                    loginBtn: 'Sign in with Google', notSchool: 'This is not a school account', needApprove: 'The teacher must approve it before you can take the exam.',
                     reqBtn: 'Send approval request', reqSent: 'Request sent. Ask your teacher to approve it, then press the button below.', recheck: 'Check again',
                     useSchool: 'Use a school account instead', loggedIn: 'Signed in: ', switchAcct: 'Switch account',
                     enterName: 'Enter your student ID and name. The exam your teacher activated will load automatically.', detected: 'An exam is in progress',
@@ -2237,6 +2310,14 @@ service cloud.firestore {
                     const toggleLang = () => setLang(lang.value === 'en' ? 'zh' : 'en');
                     const highlight = (c) => QuizLogic.highlightPython(c);
                     // 題目文字：英文模式且題目有英文版時顯示英文，否則退回中文
+                    // 中英對照：qo = 另一種語言的欄位；reqList/reqLabel = 「必須使用」項目與其中英名稱
+                    const showBoth = ref((() => { try { return localStorage.getItem('secpy_both') !== '0'; } catch (e) { return true; } })());
+                    watch(showBoth, (v) => { try { localStorage.setItem('secpy_both', v ? '1' : '0'); } catch (e) { } });
+                    const qo = (q, f) => !q ? '' : (lang.value === 'en' ? (q[f] || '') : ((q.en && q.en[f]) || ''));
+                    const reqList = (q) => (q ? QuizLogic.requirementsOf(q.desc) : []);
+                    const reqLabel = (r, forceEn) => QuizLogic.requirementLabel(r, forceEn ? 'en' : lang.value);
+                    const reqLabels = (list) => (list || []).map((r) => QuizLogic.requirementLabel(r, lang.value));
+                    const bt = (q) => (q && q.en && q.en.title && q.en.title !== q.title) ? q.title + ' / ' + q.en.title : (q ? q.title : '');
                     const qf = (q, f) => (lang.value === 'en' && q && q.en && q.en[f]) ? q.en[f] : (q ? q[f] : '');
                     const currentView = ref('student-login');
                     const isTeacherPage = ref(false);
@@ -2323,7 +2404,8 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
-                        { date: '2026/12/15', desc: '每份試卷可個別開關「允許／禁止重複作答」「自動批改」「解析」；自動批改由教師端批改並回寫成績（學生無法自行改分數）。' },
+                        { date: '2026/12/15', desc: '學生登入改為自動帶入 Google 身分（準備測驗／已登入身分：姓名 (E-mail)／等待老師啟用測驗...），學校帳號免輸入學號姓名；新增 student_sessions 作答名單，教師分析頁顯示學號、姓名、E-mail、狀態（含作答中未交卷）、得分與「重設考試」操作，CSV 增加學號與 E-mail；題目標題、說明、輸入／輸出格式與「必須使用」項目提供中英對照（可開關），教師端題庫與分析頁標題中英並列。' },
+                    { date: '2026/12/15', desc: '每份試卷可個別開關「允許／禁止重複作答」「自動批改」「解析」；自動批改由教師端批改並回寫成績（學生無法自行改分數）。' },
                         { date: '2026/12/15', desc: '防竄改：開始作答時間與隨機抽題名額改由伺服器規則把關（attempts／slots），限時以伺服器時間計算（寬限 3 分鐘）。舊版隨機試卷需重新建立。' },
                         { date: '2026/12/15', desc: '新增專業級（Expert）認證原題 40 題（E-Rank1-1 ~ E-Rank10-4），題庫共 130 題；隨機出題可設定專業級題數；學生端中／英文切換。' },
                         { date: '2026/12/14', desc: 'SEC Python 版上線：90 題題庫（認證原題、變化練習、模擬測驗）、教師組卷、Python 自動判題（Pyodide 沙盒執行）、成績與逐筆測資檢視。' },
@@ -2651,16 +2733,24 @@ service cloud.firestore {
                     const SCHOOL_DOMAIN = '@student.nqu.edu.tw';
                     const studentAuth = ref('none'); // none | checking | unapproved | requested | ok
                     const studentEmail = ref('');
+                    const isSchoolAcct = ref(false);   // 學校帳號：姓名取自 Google 顯示名稱，學號取自 email 前綴
+                    const identityLabel = computed(() => (studentName.value ? studentName.value + ' ' : '') + '(' + studentEmail.value + ')');
 
                     const evaluateStudent = async (u) => {
-                        if (!u || u.isAnonymous) { studentAuth.value = 'none'; studentEmail.value = ''; return; }
+                        if (!u || u.isAnonymous) { studentAuth.value = 'none'; studentEmail.value = ''; isSchoolAcct.value = false; return; }
                         studentEmail.value = u.email || '';
-                        if (isAdmin.value || (u.emailVerified && (u.email || '').toLowerCase().endsWith(SCHOOL_DOMAIN))) {
+                        isSchoolAcct.value = !!(u.emailVerified && (u.email || '').toLowerCase().endsWith(SCHOOL_DOMAIN));
+                        if (isSchoolAcct.value) {
+                            const sid = (u.email || '').slice(0, -SCHOOL_DOMAIN.length);
+                            const nm = (u.displayName || '').trim();
+                            studentName.value = (nm.startsWith(sid) ? nm : sid + '-' + nm).slice(0, 100).replace(/-$/, '');
+                        }
+                        if (isAdmin.value || isSchoolAcct.value) {
                             studentAuth.value = 'ok'; return;
                         }
                         try {
                             const allowed = await db.collection('allowedStudents').doc(u.uid).get();
-                            if (allowed.exists) { studentAuth.value = 'ok'; return; }
+                            if (allowed.exists) { if (!studentName.value) studentName.value = String(allowed.data().name || '').slice(0, 100); studentAuth.value = 'ok'; return; }
                             const req = await db.collection('studentRequests').doc(u.uid).get();
                             studentAuth.value = req.exists ? 'requested' : 'unapproved';
                         } catch (e) {
@@ -2688,6 +2778,8 @@ service cloud.firestore {
                         await auth.signOut();
                         studentAuth.value = 'none';
                         studentEmail.value = '';
+                        isSchoolAcct.value = false;
+                        studentName.value = '';
                     };
 
                     const recheckStudent = async () => { await evaluateStudent(auth.currentUser); };
@@ -3117,13 +3209,17 @@ service cloud.firestore {
                             : (quiz.questions || []);
                         analyticsError.value = '';
                         analyticsProgress.running = false;
-                        let key, rows;
+                        let key, rows, sessions = [];
                         try {
                             const kd = await db.collection('answerKeys').doc(quiz.id).get();
                             if (!kd.exists) throw new Error('此試卷沒有測資文件，請重新儲存試卷。');
                             key = kd.data();
                             const snap = await db.collection('results').where('quizId', '==', quiz.id).get();
                             rows = snap.docs.map(d => ({ id: d.id, ...d.data(), grades: null, credits: [], score: 0 }));
+                            try {
+                                const ss = await db.collection('student_sessions').where('quizId', '==', quiz.id).get();
+                                sessions = ss.docs.map(d => ({ id: d.id, ...d.data() }));
+                            } catch (e2) { console.warn('student_sessions', e2); }
                         } catch (e) {
                             console.error(e);
                             analyticsError.value = '讀取失敗：' + e.message;
@@ -3131,7 +3227,20 @@ service cloud.firestore {
                         }
                         if (token !== analyticsToken) return;
                         rows.sort((a, b) => (a.studentName || '').localeCompare(b.studentName || '', 'zh-Hant'));
-                        analyticsData.value = rows;
+                        const sessBy = {};
+                        sessions.forEach(x => { sessBy[x.uid] = x; });
+                        rows.forEach(r => {
+                            const sx = sessBy[r.uid];
+                            const idt = QuizLogic.parseIdentity(r.studentEmail || (sx && sx.email) || '', r.studentName);
+                            r.email = idt.email; r.sid = idt.studentId; r.name = idt.name || r.studentName; r.status = 'submitted';
+                        });
+                        const seen = new Set(rows.map(r => r.uid));
+                        const pending = sessions.filter(x => !seen.has(x.uid)).map(x => {
+                            const idt = QuizLogic.parseIdentity(x.email, x.name);
+                            return { id: 'sess_' + x.uid, uid: x.uid, studentName: x.name, email: idt.email, sid: idt.studentId, name: idt.name,
+                                status: 'taking', pending: true, grades: null, credits: [], score: null, violationCount: '', timestamp: null };
+                        }).sort((a, b) => (a.studentName || '').localeCompare(b.studentName || '', 'zh-Hant'));
+                        analyticsData.value = rows.concat(pending);
                         analyticsProgress.total = rows.length;
                         analyticsProgress.done = 0;
                         analyticsProgress.running = rows.length > 0;
@@ -3162,7 +3271,7 @@ service cloud.firestore {
                         }
                         if (token !== analyticsToken) return;
                         analyticsProgress.running = false;
-                        analyticsData.value = analyticsData.value.slice().sort((a, b) => b.score - a.score);
+                        analyticsData.value = analyticsData.value.slice().sort((a, b) => (b.score == null ? -1 : b.score) - (a.score == null ? -1 : a.score));
                         nextTick(renderChart);
                     };
 
@@ -3176,14 +3285,33 @@ service cloud.firestore {
                         const qs = analyticsQuestions.value;
                         if (!gradedRows.value.length) return [];
                         return QuizLogic.problemStats(qs.length, gradedRows.value.map(r => ({ studentName: r.studentName, credits: r.credits })))
-                            .map(s => ({ ...s, title: (qs[s.index] && qs[s.index].title) || '' }));
+                            .map(s => ({ ...s, title: (qs[s.index] && bt(qs[s.index])) || '' }));
                     });
 
                     const poolTitle = (k) => {
                         const q = k && selectedAnalyticsQuiz.value && (selectedAnalyticsQuiz.value.questions || []).find(x => x.key === k);
-                        return q ? q.title : '';
+                        return q ? bt(q) : '';
                     };
                     const runLogOf = (r, i) => (r.runLog || []).filter(e => e.q === i);
+                    // 重設考試：刪除該生的交卷紀錄、作答開始紀錄與作答名單，學生即可重新作答
+                    const resetExam = async (r) => {
+                        const quiz = selectedAnalyticsQuiz.value;
+                        if (!quiz || !r.uid) return;
+                        const ok = await showConfirm("重設考試", `確定要重設 ${r.name || r.studentName}（${r.email || r.uid}）的考試嗎？將刪除其交卷紀錄與作答名單，學生可重新作答，此動作無法復原。`);
+                        if (!ok) return;
+                        try {
+                            const id = QuizLogic.resultId(quiz.id, r.uid);
+                            const batch = db.batch();
+                            batch.delete(db.collection('results').doc(id));
+                            batch.delete(db.collection('attempts').doc(id));
+                            batch.delete(db.collection('student_sessions').doc(id));
+                            await batch.commit();
+                            gradeCache.delete(id);
+                            analyticsData.value = analyticsData.value.filter(x => x.uid !== r.uid);
+                            if (selectedStudentResult.value && selectedStudentResult.value.uid === r.uid) selectedStudentResult.value = null;
+                            nextTick(renderChart);
+                        } catch (e) { showAlert("重設失敗", e.message, "error"); }
+                    };
                     const viewStudentDetails = (r) => { if (r.grades) selectedStudentResult.value = r; };
                     const closeStudentDetails = () => { selectedStudentResult.value = null; };
 
@@ -3209,11 +3337,11 @@ service cloud.firestore {
                         if (!quiz || !gradedRows.value.length) return;
                         const qs = analyticsQuestions.value;
                         const rand = quiz.mode === 'random';
-                        const head = ['姓名', '總分',
+                        const head = ['學號', '姓名', 'E-mail', '總分',
                             ...qs.flatMap((q, i) => rand ? [`Rank ${i + 1} 題目代碼`, `Rank ${i + 1}（得分率%）`] : [`第${i + 1}題 ${q.key || ''}（得分率%）`]),
                             '違規次數', '交卷時間'];
                         const rows = gradedRows.value.map(r => [
-                            r.studentName, r.score,
+                            r.sid || '-', r.name || r.studentName, r.email || '', r.score,
                             ...qs.flatMap((_, i) => rand ? [(r.qkeys && r.qkeys[i]) || '', Math.round((r.credits[i] || 0) * 100)] : [Math.round((r.credits[i] || 0) * 100)]),
                             r.violationCount, formatDate(r.timestamp)
                         ]);
@@ -3369,13 +3497,14 @@ service cloud.firestore {
                             const payload = { quizId: q.id, uid: user.value.uid, startedAt: firebase.firestore.FieldValue.serverTimestamp() };
                             if (q.mode === 'random') {
                                 const cnt = Number(q.slotCount) || 0;
+                                if (cnt < 1) throw new Error('no-slots: 此隨機卷缺少抽題名額，請老師重新建立試卷');
                                 const r = new Uint32Array(1); crypto.getRandomValues(r);
-                                payload.slotId = `${q.id}_${r[0] % Math.max(cnt, 1)}`;
+                                payload.slotId = `${q.id}_${r[0] % cnt}`;
                             }
                             await db.collection('attempts').doc(QuizLogic.resultId(q.id, user.value.uid)).set(payload);
                         } catch (e) {
                             console.error(e); retaking.value = false;
-                            showAlert(T('retakeFailT'), T('retakeFail'), "error"); return;
+                            showAlert(T('retakeFailT'), T('retakeFail') + ' [' + (e.code || e.message) + ']', "error"); return;
                         }
                         retaking.value = false;
                         await startQuiz();
@@ -3579,6 +3708,7 @@ service cloud.firestore {
                             saveDraft();
                             goToView('quiz');
                             warmPython();
+                            touchSession('taking');
                             if (quizDeadline.value && Date.now() >= quizDeadline.value) {
                                 setTimeout(() => { showAlert(T('aTimeUpT'), T('aTimeUp'), "warning"); submitQuiz(true); }, 300);
                             }
@@ -3586,6 +3716,18 @@ service cloud.firestore {
                             console.error(e);
                             showAlert(T('aNotFoundT'), T('aLoadFail'), "error");
                         }
+                    };
+
+                    // 作答名單（student_sessions）：進入作答與交卷時記錄學號/姓名/E-mail/狀態，供教師分析頁顯示（盡力而為，失敗不影響作答）
+                    const touchSession = async (status) => {
+                        try {
+                            const u = user.value, qid = activeQuiz.value && activeQuiz.value.id;
+                            if (!u || !qid) return;
+                            await db.collection('student_sessions').doc(QuizLogic.resultId(qid, u.uid)).set({
+                                quizId: qid, uid: u.uid, email: u.email || '', name: String(studentName.value || '').slice(0, 100),
+                                status, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                            });
+                        } catch (e) { console.warn('student_sessions', e); }
                     };
 
                     const submitQuiz = async (auto) => {
@@ -3604,7 +3746,7 @@ service cloud.firestore {
                         try {
                             await resultRef.set({
                                 ...QuizLogic.buildResultDoc({
-                                    quizId: activeQuiz.value.id, uid: user.value.uid, studentName: studentName.value,
+                                    quizId: activeQuiz.value.id, uid: user.value.uid, studentName: studentName.value, studentEmail: user.value.email || '',
                                     answers, violationCount: switchCount.value,
                                     qkeys: myKeys.value,
                                     notes: notes.value, marks: marks.value, runLog: runLog.value, events: events.value
@@ -3628,6 +3770,7 @@ service cloud.firestore {
                             return;
                         }
                         isSubmitting.value = false;
+                        touchSession('submitted');
                         try {
                             const saved = await resultRef.get();
                             const ts = saved.data() && saved.data().timestamp;
@@ -3826,9 +3969,9 @@ service cloud.firestore {
                         planTotal, rankCount, planError, drawPreview, previewKeys, bankByKey, openCompose, editQuiz, saveQuiz, isSaving, duplicateQuiz, deleteQuiz, toggleSelect, moveSelected, selectAllFiltered,
                         // Analytics
                         viewAnalytics, closeAnalytics, showAnalytics, selectedAnalyticsQuiz, analyticsData, analyticsQuestions, analyticsProgress, analyticsError,
-                        analyticsTab, gradedRows, scoreSummary, problemStatsView, selectedStudentResult, viewStudentDetails, closeStudentDetails, exportCSV, getScoreColor,
+                        analyticsTab, gradedRows, scoreSummary, problemStatsView, selectedStudentResult, viewStudentDetails, closeStudentDetails, resetExam, exportCSV, getScoreColor,
                         // Student
-                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, studentName, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
+                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, studentName, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
                         runCode, onEditorKey, submitQuiz, isSubmitting, quizTimerDisplay, timeLeftMs, timeLeftDisplay,
                         quizStatusConfig, keyAvailable, answerKey, timeRemainingForExplanation,
                         submittedAnswers, myGrades, myScore, grading, gradingDone, gradeError, gradeMine,
