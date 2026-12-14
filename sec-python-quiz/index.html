@@ -1052,7 +1052,8 @@
                                         <span class="text-sm font-bold text-slate-600"><i class="fa-brands fa-python mr-1 text-sky-500"></i>{{ T('yourCode') }}</span>
                                         <span class="text-xs text-slate-400 flex items-center gap-3">
                                             <button type="button" @click="editorDark = !editorDark" data-testid="theme-toggle" class="px-2 py-0.5 rounded border border-slate-200 hover:bg-slate-50 text-slate-500"><i :class="editorDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i> {{ editorDark ? T('themeLight') : T('themeDark') }}</button>
-                                            {{ T('editorHint') }}</span>
+                                            <button type="button" @click="runKey = (runKey === 'shift' ? 'ctrl' : 'shift')" data-testid="runkey-toggle" :title="T('runKeyTip')" class="px-2 py-0.5 rounded border border-slate-200 hover:bg-slate-50 text-slate-500"><i class="fa-regular fa-keyboard"></i> {{ runKeyLabel }}</button>
+                                            {{ T('editorHint', runKeyLabel) }}</span>
                                     </div>
                                     <div class="code-wrap" :class="{ composing, dark: editorDark }" data-testid="code-wrap">
                                         <pre class="code-layer" ref="hlLayer" aria-hidden="true" v-html="hlCode + '\n'"></pre>
@@ -1153,6 +1154,25 @@
                                 <span v-if="myGrades[i]" class="text-sm font-bold shrink-0"
                                     :class="myGrades[i].credit === 1 ? 'text-green-600' : (myGrades[i].credit > 0 ? 'text-amber-600' : 'text-red-500')">{{ T('passed', myGrades[i].passed, myGrades[i].total) }}</span>
                             </div>
+                            <details open class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-sm" data-testid="result-statement">
+                                <summary class="cursor-pointer text-xs font-bold text-slate-500 select-none">{{ T('stmt') }}</summary>
+                                <div class="mt-2 space-y-2">
+                                    <p class="text-slate-700 whitespace-pre-wrap leading-relaxed">{{ qf(q, 'desc') }}</p>
+                                    <p v-if="showBoth && qo(q, 'desc')" class="text-slate-400 whitespace-pre-wrap text-xs border-l-2 border-slate-200 pl-2">{{ qo(q, 'desc') }}</p>
+                                    <div v-if="reqList(q).length" class="flex flex-wrap items-center gap-1.5 text-xs">
+                                        <span class="font-bold text-slate-400">{{ T('reqLabel') }}{{ showBoth ? ' / Must use' : '' }}：</span>
+                                        <span v-for="r in reqList(q)" :key="r" class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">{{ reqLabel(r) }}<span v-if="showBoth" class="text-amber-500"> / {{ reqLabel(r, true) }}</span></span>
+                                    </div>
+                                    <div class="grid md:grid-cols-2 gap-3 text-xs">
+                                        <div v-if="q.input_fmt"><div class="font-bold text-slate-400 mb-1">{{ T('inFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(q, 'input_fmt') }}</div><div v-if="showBoth && qo(q, 'input_fmt')" class="whitespace-pre-wrap text-slate-400 mt-1">{{ qo(q, 'input_fmt') }}</div></div>
+                                        <div v-if="q.output_fmt"><div class="font-bold text-slate-400 mb-1">{{ T('outFmt') }}</div><div class="whitespace-pre-wrap text-slate-600">{{ qf(q, 'output_fmt') }}</div><div v-if="showBoth && qo(q, 'output_fmt')" class="whitespace-pre-wrap text-slate-400 mt-1">{{ qo(q, 'output_fmt') }}</div></div>
+                                    </div>
+                                    <div class="grid md:grid-cols-2 gap-3 text-xs">
+                                        <div><div class="font-bold text-slate-400 mb-1">{{ T('sampleIn') }}</div><pre class="bg-white border border-slate-200 rounded-lg p-2 font-mono whitespace-pre-wrap">{{ qs(q).input }}</pre></div>
+                                        <div><div class="font-bold text-slate-400 mb-1">{{ T('sampleOut') }}</div><pre class="bg-white border border-slate-200 rounded-lg p-2 font-mono whitespace-pre-wrap">{{ qs(q).output }}</pre></div>
+                                    </div>
+                                </div>
+                            </details>
                             <p v-if="myGrades[i] && myGrades[i].missing.length" class="text-xs text-red-600"><i class="fa-solid fa-triangle-exclamation mr-1"></i>{{ T('missing', reqLabels(myGrades[i].missing).join(', ')) }}</p>
                             <pre class="code-view" v-html="highlight(submittedAnswers[i] || T('unanswered'))"></pre>
                             <p v-if="mySubmittedNotes[i]" class="text-xs bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-2 whitespace-pre-wrap"><b>{{ T('myNoteLabel') }}</b>{{ mySubmittedNotes[i] }}</p>
@@ -2227,7 +2247,7 @@ service cloud.firestore {
             const I18N = {
                 zh: {
                     prep: '準備測驗', loginHint: '請使用您的 Google 帳號登入，系統將自動記錄您的身份並進入測驗。學校帳號為 @student.nqu.edu.tw；使用其他 Google 帳號需經老師核准。',
-                    themeLight: '淺色', themeDark: '深色', fsTitle: '請回到全螢幕', fsMsg: n => `測驗中必須保持全螢幕。\n點擊畫面任何位置或下方按鈕即可返回。（目前違規 ${n} 次）`, fsBtn: '返回全螢幕',
+                    stmt: '題目說明', themeLight: '淺色', themeDark: '深色', fsTitle: '請回到全螢幕', fsMsg: n => `測驗中必須保持全螢幕。\n點擊畫面任何位置或下方按鈕即可返回。（目前違規 ${n} 次）`, fsBtn: '返回全螢幕',
                     loggedAs: '已登入身分：', logout: '登出', reqLabel: '必須使用', bothLbl: '中英對照', otherLang: '英文',
                     loginBtn: 'Google 帳號登入', notSchool: '此帳號不是學校帳號', needApprove: '需要老師手動核准後才能作答。',
                     reqBtn: '送出授權申請', reqSent: '已送出申請，請通知老師核准，核准後按下方按鈕。', recheck: '重新檢查',
@@ -2239,7 +2259,7 @@ service cloud.firestore {
                     pyReady: 'Python 已就緒', pyError: 'Python 載入失敗', pyLoading: 'Python 載入中…',
                     remain: '剩餘', submit: '交卷', submitting: '交卷中…', qn: n => `第 ${n} 題`,
                     inFmt: '輸入格式', outFmt: '輸出格式', sampleIn: '範例輸入', sampleOut: '範例輸出',
-                    yourCode: '你的程式碼', editorHint: 'Tab = 4 空白 · Ctrl+Enter 執行', codePh: '# 在這裡撰寫 Python 程式',
+                    yourCode: '你的程式碼', editorHint: k => `Tab = 4 空白 · ${k} 執行`, runKeyTip: '切換執行快捷鍵', codePh: '# 在這裡撰寫 Python 程式',
                     customIn: '自訂輸入（按「執行」時餵給 input()）', run: '執行', testSample: '測試範例', useSample: '帶入範例輸入',
                     prev: '上一題', next: '下一題', running: '執行中…',
                     timedOut: '執行逾時（超過 4 秒，可能是無窮迴圈或等待輸入）', runErr: '執行錯誤', samplePass: '範例通過',
@@ -2273,7 +2293,7 @@ service cloud.firestore {
                 },
                 en: {
                     prep: 'Prepare Quiz', loginHint: 'Please sign in with your Google account. Your identity is recorded automatically and you will enter the exam. School accounts end with @student.nqu.edu.tw; other Google accounts need the teacher\'s approval.',
-                    themeLight: 'Light', themeDark: 'Dark', fsTitle: 'Return to fullscreen', fsMsg: n => `You must stay in fullscreen during the exam.\nClick anywhere or the button below to return. (Violations: ${n})`, fsBtn: 'Return to fullscreen',
+                    stmt: 'Problem statement', themeLight: 'Light', themeDark: 'Dark', fsTitle: 'Return to fullscreen', fsMsg: n => `You must stay in fullscreen during the exam.\nClick anywhere or the button below to return. (Violations: ${n})`, fsBtn: 'Return to fullscreen',
                     loggedAs: 'Logged in as: ', logout: 'Logout', reqLabel: 'Must use', bothLbl: 'Bilingual', otherLang: 'Chinese',
                     loginBtn: 'Sign in with Google', notSchool: 'This is not a school account', needApprove: 'The teacher must approve it before you can take the exam.',
                     reqBtn: 'Send approval request', reqSent: 'Request sent. Ask your teacher to approve it, then press the button below.', recheck: 'Check again',
@@ -2285,7 +2305,7 @@ service cloud.firestore {
                     pyReady: 'Python ready', pyError: 'Python failed to load', pyLoading: 'Loading Python…',
                     remain: 'Time left', submit: 'Submit', submitting: 'Submitting…', qn: n => `Question ${n}`,
                     inFmt: 'Input format', outFmt: 'Output format', sampleIn: 'Sample input', sampleOut: 'Sample output',
-                    yourCode: 'Your code', editorHint: 'Tab = 4 spaces · Ctrl+Enter to run', codePh: '# Write your Python program here',
+                    yourCode: 'Your code', editorHint: k => `Tab = 4 spaces · ${k} to run`, runKeyTip: 'Switch the run shortcut', codePh: '# Write your Python program here',
                     customIn: 'Custom input (fed to input() when you press Run)', run: 'Run', testSample: 'Test sample', useSample: 'Use sample input',
                     prev: 'Previous', next: 'Next', running: 'Running…',
                     timedOut: 'Timed out (over 4 s: infinite loop, or waiting for input?)', runErr: 'Runtime error', samplePass: 'Sample passed',
@@ -2501,7 +2521,8 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
-                        { date: '2026/12/15', desc: '測驗中離開全螢幕會蓋上遮罩並要求返回（點擊任何位置即可）；輸入法組字時程式碼區顯示底色與輸入中的中文；教師端新增「即時監看」：作答中學生的目前題號、各題進度、違規次數與最近事件、目前程式碼、可能離線提示。' },
+                        { date: '2026/12/15', desc: '交卷後的結果頁顯示每題的題目說明（說明、輸入／輸出格式、範例、必須使用項目）；程式碼區執行快捷鍵預設改為 Shift+Enter，可在編輯區上方切換為 Ctrl+Enter；中英對照預設關閉；程式碼編輯區預設深色底並可切換淺色。' },
+                    { date: '2026/12/15', desc: '測驗中離開全螢幕會蓋上遮罩並要求返回（點擊任何位置即可）；輸入法組字時程式碼區顯示底色與輸入中的中文；教師端新增「即時監看」：作答中學生的目前題號、各題進度、違規次數與最近事件、目前程式碼、可能離線提示。' },
                     { date: '2026/12/15', desc: '學生登入改為自動帶入 Google 身分（準備測驗／已登入身分：姓名 (E-mail)／等待老師啟用測驗...），學校帳號免輸入學號姓名；新增 student_sessions 作答名單，教師分析頁顯示學號、姓名、E-mail、狀態（含作答中未交卷）、得分與「重設考試」操作，CSV 增加學號與 E-mail；題目標題、說明、輸入／輸出格式與「必須使用」項目提供中英對照（可開關），教師端題庫與分析頁標題中英並列。' },
                     { date: '2026/12/15', desc: '每份試卷可個別開關「允許／禁止重複作答」「自動批改」「解析」；自動批改由教師端批改並回寫成績（學生無法自行改分數）。' },
                         { date: '2026/12/15', desc: '防竄改：開始作答時間與隨機抽題名額改由伺服器規則把關（attempts／slots），限時以伺服器時間計算（寬限 3 分鐘）。舊版隨機試卷需重新建立。' },
@@ -3536,6 +3557,10 @@ service cloud.firestore {
                     };
                     const needFs = ref(false);
                     const composing = ref(false);
+                    // 執行快捷鍵：預設 Shift+Enter，可切換為 Ctrl+Enter（Mac 的 Cmd+Enter 同 Ctrl+Enter），記在這台瀏覽器
+                    const runKey = ref((() => { try { return localStorage.getItem('secpy_runkey') === 'ctrl' ? 'ctrl' : 'shift'; } catch (e) { return 'shift'; } })());
+                    watch(runKey, (v) => { try { localStorage.setItem('secpy_runkey', v); } catch (e) { } });
+                    const runKeyLabel = computed(() => runKey.value === 'ctrl' ? 'Ctrl+Enter' : 'Shift+Enter');
                     const editorDark = ref((() => { try { return localStorage.getItem('secpy_editor') !== 'light'; } catch (e) { return true; } })());
                     watch(editorDark, (v) => { try { localStorage.setItem('secpy_editor', v ? 'dark' : 'light'); } catch (e) { } });
                     // 保險：全螢幕事件漏掉時（例如某些瀏覽器快捷鍵），每秒檢查；遮罩出現時任何點擊/按鍵都嘗試回到全螢幕
@@ -3708,7 +3733,7 @@ service cloud.firestore {
                         } finally { running.value = false; }
                     };
 
-                    // 程式編輯器：Tab 縮排、Enter 自動縮排、Ctrl+Enter 執行
+                    // 程式編輯器：Tab 縮排、Enter 自動縮排、Shift+Enter／Ctrl+Enter 執行
                     const onEditorKey = (e) => {
                         const ta = e.target;
                         const insert = (text) => {
@@ -3718,8 +3743,8 @@ service cloud.firestore {
                             ta.dispatchEvent(new Event('input'));
                         };
                         if (e.key === 'Tab') { e.preventDefault(); insert('    '); }
-                        else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); runCode('run'); }
-                        else if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
+                        else if (e.key === 'Enter' && !e.isComposing && (runKey.value === 'ctrl' ? (e.ctrlKey || e.metaKey) : (e.shiftKey && !e.ctrlKey && !e.metaKey))) { e.preventDefault(); runCode('run'); }
+                        else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.isComposing) {
                             const before = ta.value.slice(0, ta.selectionStart);
                             const line = before.slice(before.lastIndexOf('\n') + 1);
                             const indent = (line.match(/^[ \t]*/) || [''])[0];
@@ -4159,7 +4184,7 @@ service cloud.firestore {
                         viewAnalytics, closeAnalytics, showAnalytics, selectedAnalyticsQuiz, analyticsData, analyticsQuestions, analyticsProgress, analyticsError,
                         analyticsTab, gradedRows, scoreSummary, problemStatsView, selectedStudentResult, viewStudentDetails, closeStudentDetails, resetExam, exportCSV, getScoreColor,
                         // Student
-                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, editorDark, showLive, liveRows, liveSummary, liveOpenUid, openLive, closeLive, studentName, needFs, composing, enterFullscreen, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
+                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, editorDark, runKey, runKeyLabel, showLive, liveRows, liveSummary, liveOpenUid, openLive, closeLive, studentName, needFs, composing, enterFullscreen, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
                         runCode, onEditorKey, submitQuiz, isSubmitting, quizTimerDisplay, timeLeftMs, timeLeftDisplay,
                         quizStatusConfig, keyAvailable, answerKey, timeRemainingForExplanation,
                         submittedAnswers, myGrades, myScore, grading, gradingDone, gradeError, gradeMine,
