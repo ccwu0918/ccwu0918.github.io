@@ -305,7 +305,7 @@
                             <i class="fa-solid fa-gear text-lg"></i>
                         </button>
                         <!-- 連線狀態指示燈 -->
-                        <div v-if="isConfigured && user"
+                        <div v-if="isConfigured"
                             class="text-xs px-2 py-1 bg-green-100 text-green-700 rounded-full flex items-center">
                             <i class="fa-solid fa-circle text-[8px] mr-1"></i>已連線
                         </div>
@@ -2097,13 +2097,12 @@ service cloud.firestore {
                                     isAdmin.value = await checkAdmin(u);
                                     await evaluateStudent(u);
                                 } else {
+                                    user.value = null;
                                     isAdmin.value = false;
                                     studentAuth.value = 'none';
-                                    auth.signInAnonymously().catch((error) => {
-                                        console.error("Auth Failed", error);
-                                        showAlert("錯誤", "Firebase 連線失敗", "error");
-                                        isConfigured.value = false;
-                                    });
+                                    // 不需要匿名登入（也不必在 Firebase 啟用 Anonymous）：
+                                    // 未登入者只能讀 config/quizStatus，其餘資料都要 Google 登入
+                                    isConfigured.value = true;
                                 }
                             });
 
@@ -2391,8 +2390,10 @@ service cloud.firestore {
                             if (ok) {
                                 goToView('teacher-dashboard');
                             } else {
-                                await auth.signOut(); // 登出後 onAuthStateChanged 會自動回到匿名
-                                showAlert("無教師權限", "此 Google 帳號不在教師名單中，請聯絡管理者。", "error");
+                                const myUid = cred.user.uid, myEmail = cred.user.email || '';
+                                console.log('Teacher UID:', myUid, myEmail);
+                                await auth.signOut();
+                                showAlert("無教師權限", `此 Google 帳號（${myEmail}）不在教師名單中。\n\n若這是你的帳號，請到 Firebase Console → Firestore → 建立集合 admins，文件 ID 填入下面這串 UID（欄位隨意，例如 note = teacher）：\n\n${myUid}`, "error");
                             }
                         } catch (e) {
                             if (e.code === 'auth/popup-closed-by-user' || e.code === 'auth/cancelled-popup-request') return;
