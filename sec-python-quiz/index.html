@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SEC Python 國際認證</title>
+    <title>SEC Python 模擬測驗系統</title>
     <!-- Google Fonts: Noto Sans TC & Fira Code (IDE Font) -->
     <link
         href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700&family=Fira+Code:wght@400;500&display=swap"
@@ -297,7 +297,7 @@
                             Q</div>
                         <h1
                             class="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-pink-600 to-violet-600">
-                            SEC Python 國際認證</h1>
+                            SEC Python 模擬測驗系統</h1>
                     </div>
                     <div class="flex items-center gap-3">
                         <button v-if="isTeacherPage" @click="toggleSettings"
@@ -467,7 +467,7 @@
                                         </span>
                                         <span
                                             class="bg-slate-100 text-slate-600 px-2 py-1 rounded-md text-xs font-bold">
-                                            <template v-if="quiz.mode === 'random'">隨機抽 {{ (quiz.plan.orig|0) + (quiz.plan.practice|0) + (quiz.plan.mock|0) }} 題（原{{ quiz.plan.orig }}／變{{ quiz.plan.practice }}／模{{ quiz.plan.mock }}）</template><template v-else>{{ quiz.questions.length }} 題</template><template v-if="quiz.timeLimit"> · {{ quiz.timeLimit }} 分</template>
+                                            <template v-if="quiz.mode === 'random'">隨機抽 {{ (quiz.plan.orig|0) + (quiz.plan.practice|0) + (quiz.plan.mock|0) + (quiz.plan.expert|0) }} 題（原{{ quiz.plan.orig }}／變{{ quiz.plan.practice }}／模{{ quiz.plan.mock }}<template v-if="quiz.plan.expert">／專{{ quiz.plan.expert }}</template>）</template><template v-else>{{ quiz.questions.length }} 題</template><template v-if="quiz.timeLimit"> · {{ quiz.timeLimit }} 分</template>
                                         </span>
                                     </div>
                                     <div class="flex gap-1">
@@ -554,15 +554,17 @@
 
                                     <div v-else-if="compose.mode === 'random'" class="space-y-4">
                                         <p class="text-sm text-slate-600 leading-relaxed">每位學生會各自隨機得到 <b>{{ rankCount }}</b> 題：每個 Rank（1–{{ rankCount }}）各抽一題、不重複，
-                                            並依 Rank 由小到大排列。請設定這 {{ rankCount }} 題中，各有幾題來自三類題庫（總和必須是 {{ rankCount }}）；
+                                            並依 Rank 由小到大排列。請設定這 {{ rankCount }} 題中，各有幾題來自四類題庫（總和必須是 {{ rankCount }}）；
                                             各 Rank 會被隨機分配到不同類別，再從該 Rank 該類別的題目中隨機挑一題。</p>
-                                        <div class="grid grid-cols-3 gap-3 max-w-xl">
+                                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-2xl">
                                             <label class="text-sm font-bold text-slate-600">認證原題（S-）
                                                 <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.orig" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
                                             <label class="text-sm font-bold text-slate-600">變化練習（P-）
                                                 <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.practice" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
                                             <label class="text-sm font-bold text-slate-600">模擬測驗（M-）
                                                 <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.mock" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
+                                            <label class="text-sm font-bold text-slate-600">專業級認證原題（E-）
+                                                <input type="number" min="0" :max="rankCount" v-model.number="compose.plan.expert" class="mt-1 w-full p-2.5 border border-slate-200 rounded-lg font-normal"></label>
                                         </div>
                                         <div class="text-sm" :class="planError ? 'text-red-600' : 'text-green-700'">
                                             <i class="fa-solid" :class="planError ? 'fa-triangle-exclamation' : 'fa-circle-check'"></i>
@@ -584,6 +586,7 @@
                                                     <option value="orig">認證原題</option>
                                                     <option value="practice">變化練習</option>
                                                     <option value="mock">模擬測驗</option>
+                                                    <option value="expert">專業級認證原題</option>
                                                 </select>
                                                 <select v-model="bankFilter.rank" class="p-2 border border-slate-200 rounded-lg text-sm">
                                                     <option value="all">全部 Rank</option>
@@ -1178,7 +1181,7 @@
                     <li><b>啟用 Google 登入</b>：Authentication → Sign-in method → 啟用 Google；Settings → Authorized domains 加入你的網站網域（例如 <code>ccwu0918.github.io</code>）。</li>
                     <li><b>建立 Firestore 並貼上規則</b>：Firestore Database → 建立資料庫；Rules 分頁貼上「系統設定」中的規則並發布。</li>
                     <li><b>建立教師名單</b>：用 Google 帳號在教師入口登入一次（會顯示無權限），到 Authentication → Users 複製該帳號 UID，在 Firestore 建立集合 <code>admins</code>、文件 ID＝該 UID（欄位隨意，例如 note: "teacher"）。</li>
-                    <li><b>匯入題庫</b>：教師儀表板按「匯入題庫」，選擇 <code>bank-seed.json</code>（90 題，含隱藏測資；請勿放進公開網站）。</li>
+                    <li><b>匯入題庫</b>：教師儀表板按「匯入題庫」，選擇 <code>bank-seed.json</code>（130 題，含隱藏測資；請勿放進公開網站）。</li>
                     <li><b>組卷與啟用</b>：「新增試卷」從題庫挑題、設定限時，按「啟用」後學生即可作答；結束後按「解析：已隱藏」開放成績與測資。</li>
                     <li><b>學生登入</b>：學校帳號（@student.nqu.edu.tw）直接通過；其他 Google 帳號須在「學生授權」面板由老師核准。</li>
                 </ol>
@@ -1428,6 +1431,18 @@ service cloud.firestore {
             };
 
             // ---- 題目「註：程式碼中必須使用…」的項目 → 檢查函式 ----
+            // 巢狀：某一行（if/for/while）的外層（縮排更少的上層標頭）裡出現指定種類的標頭
+            const nestedIn = (s, own, outer) => {
+                const lines = s.skel.split('\n').map((l) => ({ ind: l.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length, text: l.trim() })).filter((l) => l.text);
+                for (let i = 0; i < lines.length; i++) {
+                    if (!own.test(lines[i].text)) continue;
+                    let ind = lines[i].ind;
+                    for (let j = i - 1; j >= 0 && ind > 0; j--) {
+                        if (lines[j].ind < ind) { if (outer.test(lines[j].text)) return true; ind = lines[j].ind; }
+                    }
+                }
+                return false;
+            };
             const fn = (name) => (s) => new RegExp('\\b' + name + '\\s*\\(').test(s.skel);
             const method = (name) => (s) => new RegExp('\\.\\s*' + name + '\\s*\\(').test(s.skel);
             const CHECKS = {
@@ -1453,6 +1468,15 @@ service cloud.firestore {
                 '簡單迴圈': (s) => /\b(for|while)\b/.test(s.skel),
                 '%佔位符': (s) => s.strs.some((t) => /%[-+#0-9.]*[sdifxXoeEgGc]|%\([^)]*\)/.test(t)),
                 'f-strings': (s) => s.fstr,
+                // ---- 專業級（Expert）題目新增的項目 ----
+                'list函式': fn('list'), 'tuple函式': fn('tuple'), 'set函式': fn('set'), 'dict函式': fn('dict'),
+                'open函式': fn('open'), 'write函式': method('write'), 'close函式': method('close'),
+                'def語法': (s) => /\bdef\s+[A-Za-z_]\w*\s*\(/.test(s.skel),
+                'datetime套件': (s) => /\b(import\s+datetime|from\s+datetime\s+import)\b/.test(s.skel),
+                'math套件': (s) => /\b(import\s+math|from\s+math\s+import)\b/.test(s.skel),
+                '兩層以上的巢狀if語法（須使用Tab或四格空格）': (s) => nestedIn(s, /^if\b/, /^(if|elif|else)\b/),
+                '兩層以上的巢狀for語法（須使用Tab或四格空格）': (s) => nestedIn(s, /^for\b/, /^for\b/),
+                '兩層以上的巢狀while語法（須使用Tab或四格空格）': (s) => nestedIn(s, /^while\b/, /^while\b/),
             };
 
             const isKnownRequirement = (r) => Object.prototype.hasOwnProperty.call(CHECKS, r);
@@ -1474,7 +1498,7 @@ service cloud.firestore {
             const outputsMatch = (actual, expected) => norm(actual) === norm(expected);
 
             // ---- 題庫匯入：驗證與正規化（教師從本機 JSON 檔匯入 bank/*）----
-            const KINDS = ['orig', 'practice', 'mock'];
+            const KINDS = ['orig', 'practice', 'mock', 'expert'];
             const isStr = (v, max) => typeof v === 'string' && v.length <= max;
             const validateBankProblem = (p) => {
                 if (!p || typeof p !== 'object' || Array.isArray(p)) return '題目必須是物件';
@@ -1592,7 +1616,7 @@ service cloud.firestore {
                 };
             };
 
-            // ---- 每位學生隨機出題：每個 Rank 恰好一題，三類（orig / practice / mock）題數可設定 ----
+            // ---- 每位學生隨機出題：每個 Rank 恰好一題，四類（orig / practice / mock / expert）題數可設定 ----
             const hashSeed = (str) => {
                 let h = 1779033703 ^ String(str).length;
                 for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
@@ -1605,16 +1629,17 @@ service cloud.firestore {
             const shuffle = (arr, rnd) => { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
             const ranksOf = (pool) => [...new Set(pool.map((p) => p.rank))].sort((a, b) => a - b);
             const hasCandidate = (pool, kind, rank) => pool.some((p) => p.kind === kind && p.rank === rank);
-            const planKinds = (plan) => KINDS.flatMap((k) => Array(plan[k] | 0).fill(k));
+            const planCount = (plan, k) => (plan[k] === undefined || plan[k] === null ? 0 : plan[k]); // 舊試卷沒有 expert 欄位 → 0 題
+            const planKinds = (plan) => KINDS.flatMap((k) => Array(planCount(plan, k) | 0).fill(k));
             const validateRandomPlan = (plan, pool) => {
                 if (!plan || typeof plan !== 'object') return '請設定各類出題題數';
-                for (const k of KINDS) if (!Number.isInteger(plan[k]) || plan[k] < 0) return '各類題數必須是 0 以上的整數';
+                for (const k of KINDS) if (!Number.isInteger(planCount(plan, k)) || planCount(plan, k) < 0) return '各類題數必須是 0 以上的整數';
                 const ranks = ranksOf(pool || []);
                 if (!ranks.length) return '題庫是空的';
-                const total = KINDS.reduce((a, k) => a + plan[k], 0);
-                if (total !== ranks.length) return `三類題數總和必須等於 Rank 數（${ranks.length}），目前是 ${total}`;
+                const total = KINDS.reduce((a, k) => a + planCount(plan, k), 0);
+                if (total !== ranks.length) return `各類題數總和必須等於 Rank 數（${ranks.length}），目前是 ${total}`;
                 // 檢查是否存在可行的配置：每個 Rank 配一個類別，且該 Rank 在該類別有題目（簡單的配對搜尋）
-                const need = { ...plan };
+                const need = Object.fromEntries(KINDS.map((k) => [k, planCount(plan, k)]));
                 const place = (i) => {
                     if (i === ranks.length) return true;
                     for (const k of KINDS) {
@@ -2035,7 +2060,7 @@ service cloud.firestore {
                     const bankFileInput = ref(null);
                     const showCompose = ref(false);
                     const isSaving = ref(false);
-                    const compose = reactive({ id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null, mode: 'manual', plan: { orig: 4, practice: 4, mock: 2 } });
+                    const compose = reactive({ id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null, mode: 'manual', plan: { orig: 3, practice: 3, mock: 2, expert: 2 } });
                     const previewKeys = ref([]);
                     const bankFilter = reactive({ kind: 'all', rank: 'all', q: '' });
                     const selectedCategory = ref('All');
@@ -2096,6 +2121,7 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
+                        { date: '2026/12/15', desc: '新增專業級（Expert）認證原題 40 題（E-Rank1-1 ~ E-Rank10-4），題庫共 130 題；隨機出題可設定專業級題數；學生端中／英文切換。' },
                         { date: '2026/12/14', desc: 'SEC Python 版上線：90 題題庫（認證原題、變化練習、模擬測驗）、教師組卷、Python 自動判題（Pyodide 沙盒執行）、成績與逐筆測資檢視。' },
                         { date: '2026/11/18', desc: '學生以 Google 登入：學校帳號（@student.nqu.edu.tw）直接通過；其他 Google 帳號須由老師核准。' }
                     ]);
@@ -2611,8 +2637,8 @@ service cloud.firestore {
                     };
 
                     // ================= 教師：題庫、試卷、成績 =================
-                    const KIND_LABEL = { orig: '認證原題', practice: '變化練習', mock: '模擬測驗' };
-                    const KIND_ORDER = { orig: 0, practice: 1, mock: 2 };
+                    const KIND_LABEL = { orig: '認證原題', practice: '變化練習', mock: '模擬測驗', expert: '專業級認證原題' };
+                    const KIND_ORDER = { orig: 0, practice: 1, mock: 2, expert: 3 };
                     const kindLabel = (k) => KIND_LABEL[k] || k;
 
                     const fetchBank = async () => {
@@ -2696,7 +2722,7 @@ service cloud.firestore {
                     };
 
                     const openCompose = () => {
-                        Object.assign(compose, { id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null, mode: 'manual', plan: { orig: 4, practice: 4, mock: 2 } });
+                        Object.assign(compose, { id: null, title: '', category: '', timeLimit: 0, selected: [], createdAt: null, mode: 'manual', plan: { orig: 3, practice: 3, mock: 2, expert: 2 } });
                         previewKeys.value = [];
                         Object.assign(bankFilter, { kind: 'all', rank: 'all', q: '' });
                         showCompose.value = true;
@@ -2713,22 +2739,22 @@ service cloud.firestore {
                             id: quiz.id, title: quiz.title, category: quiz.category === '未分類' ? '' : quiz.category,
                             timeLimit: quiz.timeLimit || 0, selected: keys.filter(k => bankByKey.value[k]), createdAt: quiz.createdAt || null,
                             mode: quiz.mode === 'random' ? 'random' : 'manual',
-                            plan: quiz.mode === 'random' && quiz.plan ? { orig: quiz.plan.orig | 0, practice: quiz.plan.practice | 0, mock: quiz.plan.mock | 0 } : { orig: 4, practice: 4, mock: 2 }
+                            plan: quiz.mode === 'random' && quiz.plan ? { orig: quiz.plan.orig | 0, practice: quiz.plan.practice | 0, mock: quiz.plan.mock | 0, expert: quiz.plan.expert | 0 } : { orig: 3, practice: 3, mock: 2, expert: 2 }
                         });
                         Object.assign(bankFilter, { kind: 'all', rank: 'all', q: '' });
                         showCompose.value = true;
                         if (missing.length) showAlert("部分題目不在題庫", `以下題目在目前題庫找不到，儲存後會被移除：${missing.join('、')}`, "warning");
                     };
 
-                    const planTotal = computed(() => (Number(compose.plan.orig) || 0) + (Number(compose.plan.practice) || 0) + (Number(compose.plan.mock) || 0));
+                    const planTotal = computed(() => (Number(compose.plan.orig) || 0) + (Number(compose.plan.practice) || 0) + (Number(compose.plan.mock) || 0) + (Number(compose.plan.expert) || 0));
                     const rankCount = computed(() => new Set(bank.value.map(p => p.rank)).size);
                     const planError = computed(() => {
-                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock) };
+                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock), expert: Number(compose.plan.expert) || 0 };
                         return QuizLogic.validateRandomPlan(plan, bank.value);
                     });
                     const drawPreview = () => {
                         if (planError.value) { previewKeys.value = []; return; }
-                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock) };
+                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock), expert: Number(compose.plan.expert) || 0 };
                         previewKeys.value = QuizLogic.drawRandomExam({ pool: bank.value, plan, seed: 'preview-' + Math.random() });
                     };
                     const saveQuiz = async () => {
@@ -2740,7 +2766,7 @@ service cloud.firestore {
                             showAlert("限時不正確", "限時請輸入 0–600 的整數分鐘。", "warning"); return;
                         }
                         const isRandom = compose.mode === 'random';
-                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock) };
+                        const plan = { orig: Number(compose.plan.orig), practice: Number(compose.plan.practice), mock: Number(compose.plan.mock), expert: Number(compose.plan.expert) || 0 };
                         let probs;
                         if (isRandom) {
                             // 隨機出題：把整個題庫放進試卷當題目池（學生端依 Rank 與各類題數抽題）
@@ -2770,7 +2796,7 @@ service cloud.firestore {
                         try {
                             await batch.commit();
                             showCompose.value = false;
-                            showAlert("已儲存", isRandom ? `試卷「${title}」已儲存：每位學生從題庫隨機抽 ${plan.orig + plan.practice + plan.mock} 題（每個 Rank 一題：認證原題 ${plan.orig}、變化練習 ${plan.practice}、模擬測驗 ${plan.mock}）。` : `試卷「${title}」共 ${probs.length} 題。`, "success");
+                            showAlert("已儲存", isRandom ? `試卷「${title}」已儲存：每位學生從題庫隨機抽 ${plan.orig + plan.practice + plan.mock + plan.expert} 題（每個 Rank 一題：認證原題 ${plan.orig}、變化練習 ${plan.practice}、模擬測驗 ${plan.mock}、專業級認證原題 ${plan.expert}）。` : `試卷「${title}」共 ${probs.length} 題。`, "success");
                         } catch (e) {
                             console.error(e);
                             showAlert("儲存失敗", e.message, "error");
@@ -2867,7 +2893,7 @@ service cloud.firestore {
                         analyticsTab.value = 'score';
                         analyticsData.value = [];
                         const isRand = quiz.mode === 'random';
-                        const nRank = isRand ? ((quiz.plan.orig | 0) + (quiz.plan.practice | 0) + (quiz.plan.mock | 0)) : 0;
+                        const nRank = isRand ? ((quiz.plan.orig | 0) + (quiz.plan.practice | 0) + (quiz.plan.mock | 0) + (quiz.plan.expert | 0)) : 0;
                         analyticsQuestions.value = isRand
                             ? Array.from({ length: nRank }, (_, i) => ({ key: '', title: `Rank ${i + 1}（隨機）` }))
                             : (quiz.questions || []);
@@ -3043,7 +3069,7 @@ service cloud.firestore {
 
                     const handleWindowFocus = () => {
                         if (isTakingQuiz.value) {
-                            document.title = "SEC Python 國際認證"; // 恢復標題
+                            document.title = "SEC Python 模擬測驗系統"; // 恢復標題
                         }
                     };
 
