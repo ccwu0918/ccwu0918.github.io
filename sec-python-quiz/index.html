@@ -1303,6 +1303,10 @@ service cloud.firestore {
       return /databases/$(database)/documents/results/$(quizId + '_' + request.auth.uid);
     }
 
+    function attemptPath(quizId) {
+      return /databases/$(database)/documents/attempts/$(quizId + '_' + request.auth.uid);
+    }
+
     // 教師白名單：只能在 Console 手動建立，使用者只能讀自己的那一份
     match /admins/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
@@ -1358,6 +1362,36 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // 開始作答紀錄：開始時間由伺服器寫入（不能偽造、不能重設），限時以此為準；
+    // 隨機卷另外記錄學生領到的抽題名額 slotId（一人一次，之後不能更換）
+    match /attempts/{attemptId} {
+      allow create: if isStudent() && statusExists()
+        && request.resource.data.keys().hasAll(['quizId', 'uid', 'startedAt'])
+        && request.resource.data.keys().hasOnly(['quizId', 'uid', 'startedAt', 'slotId'])
+        && request.resource.data.uid == request.auth.uid
+        && attemptId == request.resource.data.quizId + '_' + request.auth.uid
+        && request.resource.data.quizId == status().get('activeQuizId', null)
+        && request.resource.data.startedAt == request.time
+        && !exists(resultPath(request.resource.data.quizId))
+        && (get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('mode', 'manual') == 'random'
+            ? (request.resource.data.slotId is string
+               && exists(/databases/$(database)/documents/slots/$(request.resource.data.slotId))
+               && get(/databases/$(database)/documents/slots/$(request.resource.data.slotId)).data.quizId == request.resource.data.quizId)
+            : !('slotId' in request.resource.data));
+      allow read: if isAdmin() || (signedIn() && attemptId.matches('.+_' + request.auth.uid));
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // 隨機卷的抽題名額（教師建立卷時預先隨機產生）：學生只能讀自己領到的那一個，不能列舉
+    match /slots/{slotId} {
+      allow write: if isAdmin();
+      allow list: if isAdmin();
+      allow get: if isAdmin() ||
+        (isStudent() && exists(attemptPath(resource.data.quizId)) &&
+          get(attemptPath(resource.data.quizId)).data.get('slotId', '') == slotId);
+    }
+
     // 作答結果（answers = 每題一份 Python 程式碼）：每人每份測驗只能建立一次，不可修改
     match /results/{resultId} {
       allow create: if isStudent() && statusExists()
@@ -1369,6 +1403,14 @@ service cloud.firestore {
         && resultId == request.resource.data.quizId + '_' + request.auth.uid
         && request.resource.data.quizId == status().get('activeQuizId', null)
         && request.resource.data.timestamp == request.time
+        // 必須先有開始作答紀錄；限時以伺服器記錄的開始時間計算（寬限 3 分鐘給評分與網路）
+        && exists(attemptPath(request.resource.data.quizId))
+        && (get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('timeLimit', 0) == 0
+            || request.time <= get(attemptPath(request.resource.data.quizId)).data.startedAt
+                 + duration.value(get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.timeLimit * 60 + 180, 's'))
+        // 隨機卷：交卷的題目必須就是領到的名額
+        && (get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('mode', 'manual') != 'random'
+            || request.resource.data.qkeys == get(/databases/$(database)/documents/slots/$(get(attemptPath(request.resource.data.quizId)).data.slotId)).data.keys)
         && request.resource.data.answers is list
         && request.resource.data.answers.size() <= 200
         && request.resource.data.qkeys is list && request.resource.data.qkeys.size() == request.resource.data.answers.size()
@@ -2110,7 +2152,7 @@ service cloud.firestore {
                     const nowTimestamp = ref(Date.now());     // 當前時間(用於倒數計算)
 
                     let quizTimerInterval = null; // 計時器 Interval ID
-                    let quizStartTime = 0;        // 測驗開始時間戳記
+                    let quizStartTime = 0; let quizServerStart = 0;        // 測驗開始時間戳記
                     let runner = null;            // Python 執行器（沙盒 iframe + Worker）
 
                     // Firebase Refs
@@ -2121,6 +2163,7 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
+                        { date: '2026/12/15', desc: '防竄改：開始作答時間與隨機抽題名額改由伺服器規則把關（attempts／slots），限時以伺服器時間計算（寬限 3 分鐘）。舊版隨機試卷需重新建立。' },
                         { date: '2026/12/15', desc: '新增專業級（Expert）認證原題 40 題（E-Rank1-1 ~ E-Rank10-4），題庫共 130 題；隨機出題可設定專業級題數；學生端中／英文切換。' },
                         { date: '2026/12/14', desc: 'SEC Python 版上線：90 題題庫（認證原題、變化練習、模擬測驗）、教師組卷、Python 自動判題（Pyodide 沙盒執行）、成績與逐筆測資檢視。' },
                         { date: '2026/11/18', desc: '學生以 Google 登入：學校帳號（@student.nqu.edu.tw）直接通過；其他 Google 帳號須由老師核准。' }
@@ -2637,6 +2680,7 @@ service cloud.firestore {
                     };
 
                     // ================= 教師：題庫、試卷、成績 =================
+                    const SLOT_COUNT = 200; // 每份隨機卷預先產生的抽題名額數
                     const KIND_LABEL = { orig: '認證原題', practice: '變化練習', mock: '模擬測驗', expert: '專業級認證原題' };
                     const KIND_ORDER = { orig: 0, practice: 1, mock: 2, expert: 3 };
                     const kindLabel = (k) => KIND_LABEL[k] || k;
@@ -2788,10 +2832,19 @@ service cloud.firestore {
                         const id = compose.id || db.collection('quizzes').doc().id;
                         const batch = db.batch();
                         batch.set(db.collection('quizzes').doc(id), {
-                            ...split.publicQuiz, timeLimit,
+                            ...split.publicQuiz, timeLimit, ...(isRandom ? { slotCount: SLOT_COUNT } : {}),
                             createdAt: compose.createdAt || firebase.firestore.FieldValue.serverTimestamp()
                         });
                         batch.set(db.collection('answerKeys').doc(id), split.key);
+                        if (isRandom) {
+                            // 預先隨機產生抽題名額（種子每次都用安全亂數，學生無法事先推算）；學生開始作答時領一個，由規則鎖定
+                            const poolMeta = probs.map(p => ({ key: p.key, kind: p.kind, rank: p.rank }));
+                            for (let n = 0; n < SLOT_COUNT; n++) {
+                                const r = new Uint32Array(4); crypto.getRandomValues(r);
+                                const keys = QuizLogic.drawRandomExam({ pool: poolMeta, plan, seed: Array.from(r).join('-') });
+                                batch.set(db.collection('slots').doc(`${id}_${n}`), { quizId: id, n, keys });
+                            }
+                        }
                         isSaving.value = true;
                         try {
                             await batch.commit();
@@ -3079,7 +3132,7 @@ service cloud.firestore {
                     const saveDraft = () => {
                         const k = draftKey();
                         if (!k) return;
-                        try { localStorage.setItem(k, JSON.stringify({ startedAt: quizStartTime, qkeys: myKeys.value, codes: codes.value, stdins: stdins.value, notes: notes.value, marks: marks.value, runLog: runLog.value.slice(-150), events: events.value.slice(-200), violations: switchCount.value })); } catch (e) { /* 儲存空間滿了就算了 */ }
+                        try { localStorage.setItem(k, JSON.stringify({ startedAt: quizStartTime, serverStart: quizServerStart, qkeys: myKeys.value, codes: codes.value, stdins: stdins.value, notes: notes.value, marks: marks.value, runLog: runLog.value.slice(-150), events: events.value.slice(-200), violations: switchCount.value })); } catch (e) { /* 儲存空間滿了就算了 */ }
                     };
                     watch([codes, stdins, notes, marks], () => {
                         if (!isTakingQuiz.value) return;
@@ -3133,10 +3186,6 @@ service cloud.firestore {
                         if (idx.some(i => i < 0)) throw new Error('題目池缺少已抽出的題目：請通知老師');
                         return { id, ...quizData, allQuestions: pool, questions: idx.map(i => pool[i]), order: idx, keys: qkeys.slice() };
                     };
-                    const drawKeysFor = (quizId, quizData) => QuizLogic.drawRandomExam({
-                        pool: (quizData.questions || []).map(q => ({ key: q.key, kind: q.kind, rank: q.rank })),
-                        plan: quizData.plan, seed: `${quizId}:${user.value.uid}`
-                    });
                     const currentOutput = computed(() => outputs.value[currentIdx.value] || null);
 
                     const resetGradeState = () => {
@@ -3248,16 +3297,35 @@ service cloud.firestore {
                                 return;
                             }
                             const quizData = doc.data();
+                            // 開始作答紀錄（attempts）：開始時間與隨機卷的抽題名額都由伺服器規則把關，
+                            // 學生改前端程式碼也無法換題或延長時間
+                            const isRandom = quizData.mode === 'random';
+                            const attemptRef = db.collection('attempts').doc(QuizLogic.resultId(doc.id, user.value.uid));
+                            let attSnap = await attemptRef.get();
+                            if (!attSnap.exists) {
+                                const payload = { quizId: doc.id, uid: user.value.uid, startedAt: firebase.firestore.FieldValue.serverTimestamp() };
+                                if (isRandom) {
+                                    const cnt = Number(quizData.slotCount) || 0;
+                                    if (cnt < 1) throw new Error('此隨機卷缺少抽題名額：請通知老師重新建立試卷');
+                                    const r = new Uint32Array(1); crypto.getRandomValues(r);
+                                    payload.slotId = `${doc.id}_${r[0] % cnt}`;
+                                }
+                                await attemptRef.set(payload);
+                                attSnap = await attemptRef.get();
+                            }
+                            const att = attSnap.data() || {};
+                            const serverStart = (att.startedAt && att.startedAt.toMillis) ? att.startedAt.toMillis() : Date.now();
                             // 草稿鍵需要 activeQuiz.id，先暫放
                             activeQuiz.value = { id: doc.id, questions: [] };
                             let draft = null;
                             try { draft = JSON.parse(localStorage.getItem(draftKey())); } catch (e) { draft = null; }
+                            if (!(draft && draft.serverStart === serverStart)) draft = null; // 草稿必須屬於同一次開始作答
                             let qkeysNow = [];
-                            if (quizData.mode === 'random') {
+                            if (isRandom) {
+                                const slot = await db.collection('slots').doc(att.slotId).get();
+                                qkeysNow = slot.exists ? (slot.data().keys || []) : [];
                                 const pool = new Set((quizData.questions || []).map(q => q.key));
-                                const dk = draft && Array.isArray(draft.qkeys) ? draft.qkeys : null;
-                                qkeysNow = (dk && dk.length && dk.every(k => pool.has(k))) ? dk : drawKeysFor(doc.id, quizData);
-                                if (!(dk && qkeysNow === dk)) draft = null; // 題目變了就不沿用舊草稿的作答內容
+                                if (!qkeysNow.length || !qkeysNow.every(k => pool.has(k))) throw new Error('抽題名額與題目池不符：請通知老師');
                             }
                             const exam = buildExam(doc.id, quizData, qkeysNow);
                             activeQuiz.value = exam;
@@ -3272,7 +3340,10 @@ service cloud.firestore {
                             marks.value = Array.from({ length: n }, (_, i) => !!(okDraft && Array.isArray(draft.marks) && draft.marks[i]));
                             runLog.value = (okDraft && Array.isArray(draft.runLog)) ? draft.runLog.filter(e => e && typeof e === 'object') : [];
                             events.value = (okDraft && Array.isArray(draft.events)) ? draft.events.filter(e => e && typeof e === 'object') : [];
-                            quizStartTime = (okDraft && Number.isFinite(draft.startedAt) && draft.startedAt <= Date.now()) ? draft.startedAt : Date.now();
+                            // 以伺服器記錄的開始時間為準；首次開始時以「伺服器時間 - 本機時間」校正時鐘誤差，續考沿用草稿中校正後的值
+                            quizStartTime = (okDraft && Number.isFinite(draft.startedAt)) ? draft.startedAt
+                                : (att.startedAt ? Math.min(serverStart, Date.now()) : Date.now());
+                            quizServerStart = serverStart;
                             const tl = Number(quizData.timeLimit) || 0;
                             quizDeadline.value = tl > 0 ? quizStartTime + tl * 60000 : 0;
                             currentIdx.value = 0;
