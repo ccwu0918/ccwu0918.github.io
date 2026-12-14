@@ -32,6 +32,14 @@
         /* 輸入法組字中：文字原本是透明的（疊在高亮層上），組字時改成可見並加底色，才看得到正在輸入的中文 */
         .code-wrap.composing .code-layer { visibility: hidden; }
         .code-wrap.composing .code-input { color: #1e293b; background: #fffbeb; }
+        /* 深色主題（預設）：深底、淺字，語法高亮改用深色底可讀的配色 */
+        .code-wrap.dark { background: #0f172a; border-color: #334155; }
+        .code-wrap.dark .code-layer { color: #e2e8f0; }
+        .code-wrap.dark .code-input { caret-color: #f8fafc; }
+        .code-wrap.dark .code-input::placeholder { color: #64748b; }
+        .code-wrap.dark.composing .code-input { color: #f8fafc; background: #1e293b; }
+        .code-wrap.dark .hl-k { color: #c4b5fd; } .code-wrap.dark .hl-b { color: #7dd3fc; } .code-wrap.dark .hl-s { color: #86efac; }
+        .code-wrap.dark .hl-c { color: #94a3b8; } .code-wrap.dark .hl-n { color: #fdba74; } .code-wrap.dark .hl-f { color: #fcd34d; } .code-wrap.dark .hl-d { color: #f9a8d4; }
         .code-input::selection { background: rgba(56, 189, 248, .35); }
         .code-input::placeholder { color: #94a3b8; }
         .code-view { margin: 0; padding: 12px; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; overflow-x: auto; white-space: pre;
@@ -1042,11 +1050,13 @@
                                 <div class="bg-white rounded-2xl p-5 border border-slate-100 space-y-3">
                                     <div class="flex justify-between items-center">
                                         <span class="text-sm font-bold text-slate-600"><i class="fa-brands fa-python mr-1 text-sky-500"></i>{{ T('yourCode') }}</span>
-                                        <span class="text-xs text-slate-400">{{ T('editorHint') }}</span>
+                                        <span class="text-xs text-slate-400 flex items-center gap-3">
+                                            <button type="button" @click="editorDark = !editorDark" data-testid="theme-toggle" class="px-2 py-0.5 rounded border border-slate-200 hover:bg-slate-50 text-slate-500"><i :class="editorDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon'"></i> {{ editorDark ? T('themeLight') : T('themeDark') }}</button>
+                                            {{ T('editorHint') }}</span>
                                     </div>
-                                    <div class="code-wrap" :class="{ composing }">
+                                    <div class="code-wrap" :class="{ composing, dark: editorDark }" data-testid="code-wrap">
                                         <pre class="code-layer" ref="hlLayer" aria-hidden="true" v-html="hlCode + '\n'"></pre>
-                                        <textarea v-model="codes[currentIdx]" @keydown="onEditorKey" @scroll="syncHl" @compositionstart="composing = true" @compositionend="composing = false" @blur="composing = false" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+                                        <textarea v-model="codes[currentIdx]" @keydown="onEditorKey" @scroll="syncHl" @compositionstart="composing = true" @compositionend="composing = false" @blur="composing = false" @input="composing = $event.isComposing" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
                                             rows="12" :placeholder="T('codePh')" class="code-input"></textarea>
                                     </div>
                                     <div>
@@ -2217,7 +2227,7 @@ service cloud.firestore {
             const I18N = {
                 zh: {
                     prep: '準備測驗', loginHint: '請使用您的 Google 帳號登入，系統將自動記錄您的身份並進入測驗。學校帳號為 @student.nqu.edu.tw；使用其他 Google 帳號需經老師核准。',
-                    fsTitle: '請回到全螢幕', fsMsg: n => `測驗中必須保持全螢幕。\n點擊畫面任何位置或下方按鈕即可返回。（目前違規 ${n} 次）`, fsBtn: '返回全螢幕',
+                    themeLight: '淺色', themeDark: '深色', fsTitle: '請回到全螢幕', fsMsg: n => `測驗中必須保持全螢幕。\n點擊畫面任何位置或下方按鈕即可返回。（目前違規 ${n} 次）`, fsBtn: '返回全螢幕',
                     loggedAs: '已登入身分：', logout: '登出', reqLabel: '必須使用', bothLbl: '中英對照', otherLang: '英文',
                     loginBtn: 'Google 帳號登入', notSchool: '此帳號不是學校帳號', needApprove: '需要老師手動核准後才能作答。',
                     reqBtn: '送出授權申請', reqSent: '已送出申請，請通知老師核准，核准後按下方按鈕。', recheck: '重新檢查',
@@ -2263,7 +2273,7 @@ service cloud.firestore {
                 },
                 en: {
                     prep: 'Prepare Quiz', loginHint: 'Please sign in with your Google account. Your identity is recorded automatically and you will enter the exam. School accounts end with @student.nqu.edu.tw; other Google accounts need the teacher\'s approval.',
-                    fsTitle: 'Return to fullscreen', fsMsg: n => `You must stay in fullscreen during the exam.\nClick anywhere or the button below to return. (Violations: ${n})`, fsBtn: 'Return to fullscreen',
+                    themeLight: 'Light', themeDark: 'Dark', fsTitle: 'Return to fullscreen', fsMsg: n => `You must stay in fullscreen during the exam.\nClick anywhere or the button below to return. (Violations: ${n})`, fsBtn: 'Return to fullscreen',
                     loggedAs: 'Logged in as: ', logout: 'Logout', reqLabel: 'Must use', bothLbl: 'Bilingual', otherLang: 'Chinese',
                     loginBtn: 'Sign in with Google', notSchool: 'This is not a school account', needApprove: 'The teacher must approve it before you can take the exam.',
                     reqBtn: 'Send approval request', reqSent: 'Request sent. Ask your teacher to approve it, then press the button below.', recheck: 'Check again',
@@ -2398,7 +2408,7 @@ service cloud.firestore {
                     const highlight = (c) => QuizLogic.highlightPython(c);
                     // 題目文字：英文模式且題目有英文版時顯示英文，否則退回中文
                     // 中英對照：qo = 另一種語言的欄位；reqList/reqLabel = 「必須使用」項目與其中英名稱
-                    const showBoth = ref((() => { try { return localStorage.getItem('secpy_both') !== '0'; } catch (e) { return true; } })());
+                    const showBoth = ref((() => { try { return localStorage.getItem('secpy_both') === '1'; } catch (e) { return false; } })());
                     watch(showBoth, (v) => { try { localStorage.setItem('secpy_both', v ? '1' : '0'); } catch (e) { } });
                     const qo = (q, f) => !q ? '' : (lang.value === 'en' ? (q[f] || '') : ((q.en && q.en[f]) || ''));
                     const reqList = (q) => (q ? QuizLogic.requirementsOf(q.desc) : []);
@@ -3526,6 +3536,8 @@ service cloud.firestore {
                     };
                     const needFs = ref(false);
                     const composing = ref(false);
+                    const editorDark = ref((() => { try { return localStorage.getItem('secpy_editor') !== 'light'; } catch (e) { return true; } })());
+                    watch(editorDark, (v) => { try { localStorage.setItem('secpy_editor', v ? 'dark' : 'light'); } catch (e) { } });
                     // 保險：全螢幕事件漏掉時（例如某些瀏覽器快捷鍵），每秒檢查；遮罩出現時任何點擊/按鍵都嘗試回到全螢幕
                     setInterval(() => {
                         const inFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
@@ -3880,12 +3892,25 @@ service cloud.firestore {
                             const now = Date.now();
                             if (!force && status === 'taking' && now - lastTouchAt < 3000) return;
                             lastTouchAt = now;
-                            await db.collection('student_sessions').doc(QuizLogic.resultId(qid, u.uid)).set({
+                            const base = {
                                 quizId: qid, uid: u.uid, email: u.email || '', name: String(studentName.value || '').slice(0, 100),
-                                status, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), ...liveFields()
-                            });
+                                status, updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                            };
+                            const ref = db.collection('student_sessions').doc(QuizLogic.resultId(qid, u.uid));
+                            try { await ref.set({ ...base, ...liveFields() }); }
+                            catch (e1) {
+                                // 規則尚未更新（不認得即時欄位）時退回基本欄位，至少維持名單與心跳
+                                console.warn('student_sessions live fields rejected, falling back', e1);
+                                await ref.set(base);
+                            }
                         } catch (e) { console.warn('student_sessions', e); }
                     };
+                    // 打字時也回報（最多每 10 秒一次），教師端才看得到進度與目前程式碼
+                    let liveDebounce = null;
+                    watch(codes, () => {
+                        if (!isTakingQuiz.value || liveDebounce) return;
+                        liveDebounce = setTimeout(() => { liveDebounce = null; if (isTakingQuiz.value) touchSession('taking', true); }, 10000);
+                    }, { deep: true });
                     // 即時監看：作答中每 20 秒回報一次（含目前題號、進度、違規、程式碼），切題與違規時立即回報
                     let liveTimer = null;
                     const startLive = () => { stopLive(); liveTimer = setInterval(() => { if (isTakingQuiz.value) touchSession('taking', true); }, 20000); };
@@ -4134,7 +4159,7 @@ service cloud.firestore {
                         viewAnalytics, closeAnalytics, showAnalytics, selectedAnalyticsQuiz, analyticsData, analyticsQuestions, analyticsProgress, analyticsError,
                         analyticsTab, gradedRows, scoreSummary, problemStatsView, selectedStudentResult, viewStudentDetails, closeStudentDetails, resetExam, exportCSV, getScoreColor,
                         // Student
-                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, showLive, liveRows, liveSummary, liveOpenUid, openLive, closeLive, studentName, needFs, composing, enterFullscreen, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
+                        switchCount, poolTitle, runLogOf, notes, marks, runLog, events, saveNote, runLogFor, fmtSec, eventLabel, toastMsg, mySubmittedNotes, editorDark, showLive, liveRows, liveSummary, liveOpenUid, openLive, closeLive, studentName, needFs, composing, enterFullscreen, isSchoolAcct, identityLabel, showBoth, qo, reqList, reqLabel, reqLabels, bt, startQuiz, activeQuiz, currentIdx, currentQuestion, currentOutput, codes, stdins, outputs, running, pyStatus,
                         runCode, onEditorKey, submitQuiz, isSubmitting, quizTimerDisplay, timeLeftMs, timeLeftDisplay,
                         quizStatusConfig, keyAvailable, answerKey, timeRemainingForExplanation,
                         submittedAnswers, myGrades, myScore, grading, gradingDone, gradeError, gradeMine,
