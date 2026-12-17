@@ -26,6 +26,11 @@
         .code-wrap:focus-within { box-shadow: 0 0 0 2px #38bdf8; }
         .code-layer, .code-input { margin: 0; padding: 12px; border: 0; font: 14px/24px 'Fira Code', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace;
             tab-size: 4; white-space: pre; word-wrap: normal; letter-spacing: 0; }
+        .code-gutter { position: absolute; top: 0; bottom: 0; left: 0; width: 46px; margin: 0; padding: 12px 8px 32px 0; overflow: hidden; pointer-events: none; user-select: none;
+            text-align: right; color: #94a3b8; background: #f1f5f9; border-right: 1px solid #e2e8f0; border-radius: 12px 0 0 12px;
+            font: 14px/24px 'Fira Code', ui-monospace, 'Cascadia Mono', Menlo, Consolas, monospace; white-space: pre; z-index: 1; }
+        .code-wrap.dark .code-gutter { background: #0b1220; border-right-color: #334155; color: #64748b; }
+        .code-wrap.numbered .code-layer, .code-wrap.numbered .code-input { padding-left: 58px; }
         .code-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; color: #1e293b; padding-bottom: 32px; border-radius: 12px; }
         .code-input { position: relative; display: block; width: 100%; background: transparent; color: transparent; caret-color: #0f172a;
             resize: vertical; overflow: auto; outline: none; border-radius: 12px; }
@@ -1055,7 +1060,8 @@
                                             <button type="button" @click="runKey = (runKey === 'shift' ? 'ctrl' : 'shift')" data-testid="runkey-toggle" :title="T('runKeyTip')" class="px-2 py-0.5 rounded border border-slate-200 hover:bg-slate-50 text-slate-500"><i class="fa-regular fa-keyboard"></i> {{ runKeyLabel }}</button>
                                             {{ T('editorHint', runKeyLabel) }}</span>
                                     </div>
-                                    <div class="code-wrap" :class="{ composing, dark: editorDark }" data-testid="code-wrap">
+                                    <div class="code-wrap numbered" :class="{ composing, dark: editorDark }" data-testid="code-wrap">
+                                        <pre class="code-gutter" ref="gutterEl" aria-hidden="true" data-testid="code-gutter" v-text="lineNums"></pre>
                                         <pre class="code-layer" ref="hlLayer" aria-hidden="true" v-html="hlCode + '\n'"></pre>
                                         <textarea v-model="codes[currentIdx]" @keydown="onEditorKey" @scroll="syncHl" @compositionstart="composing = true" @compositionend="composing = false" @blur="composing = false" @input="composing = $event.isComposing" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
                                             rows="12" :placeholder="T('codePh')" class="code-input"></textarea>
@@ -2342,10 +2348,19 @@ service cloud.firestore {
             try { const sl = localStorage.getItem('secpy_lang'); hasSavedLang = sl === 'en' || sl === 'zh'; savedLang = sl === 'en' ? 'en' : 'zh'; } catch (e) { }
 
             // 在網址被 initApp 清理之前先記下是否使用 Emulator（僅供本機冒煙測試）
-            const USE_EMULATOR = new URLSearchParams(window.location.search).get('emulator') === '1';
+            // 啟動參數只在載入時讀一次（存在 sessionStorage 供重新整理使用），之後網址列一律清乾淨
+            const INIT_QS = (() => {
+                const q = new URLSearchParams(window.location.search);
+                try {
+                    if ([...q.keys()].length) sessionStorage.setItem('secpy_qs', window.location.search);
+                    else { const saved = sessionStorage.getItem('secpy_qs'); if (saved) return new URLSearchParams(saved); }
+                } catch (e) { /* sessionStorage 不可用就算了 */ }
+                return q;
+            })();
+            const USE_EMULATOR = INIT_QS.get('emulator') === '1';
             // 測試用：自備 Pyodide 位置（僅限 Emulator 模式且只接受本機位址，避免被惡意連結導向外部腳本）
             const PYODIDE_OVERRIDE = (() => {
-                const v = new URLSearchParams(window.location.search).get('pyodide');
+                const v = INIT_QS.get('pyodide');
                 return USE_EMULATOR && v && /^(\/|http:\/\/(localhost|127\.0\.0\.1)[:\/])/.test(v) ? v : null;
             })();
 
@@ -2521,6 +2536,7 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
+                        { date: '2026/12/17', desc: '網址列自動隱藏所有參數（預設即學生模式，不需 mode=student；教師入口仍為 ?mode=teacher）；程式碼編輯區新增行號；輸入 ( [ { " \' 時自動補上成對符號（可直接輸入結尾符號跳過、Backspace 一次刪除成對、選取文字後輸入可包起來）。' },
                         { date: '2026/12/15', desc: '交卷後的結果頁顯示每題的題目說明（說明、輸入／輸出格式、範例、必須使用項目）；程式碼區執行快捷鍵預設改為 Shift+Enter，可在編輯區上方切換為 Ctrl+Enter；中英對照預設關閉；程式碼編輯區預設深色底並可切換淺色。' },
                     { date: '2026/12/15', desc: '測驗中離開全螢幕會蓋上遮罩並要求返回（點擊任何位置即可）；輸入法組字時程式碼區顯示底色與輸入中的中文；教師端新增「即時監看」：作答中學生的目前題號、各題進度、違規次數與最近事件、目前程式碼、可能離線提示。' },
                     { date: '2026/12/15', desc: '學生登入改為自動帶入 Google 身分（準備測驗／已登入身分：姓名 (E-mail)／等待老師啟用測驗...），學校帳號免輸入學號姓名；新增 student_sessions 作答名單，教師分析頁顯示學號、姓名、E-mail、狀態（含作答中未交卷）、得分與「重設考試」操作，CSV 增加學號與 E-mail；題目標題、說明、輸入／輸出格式與「必須使用」項目提供中英對照（可開關），教師端題庫與分析頁標題中英並列。' },
@@ -2534,7 +2550,7 @@ service cloud.firestore {
                     // --- Initialization ---
 
                     onMounted(async () => {
-                        const urlParams = new URLSearchParams(window.location.search);
+                        const urlParams = INIT_QS;
                         // 沒有首頁：預設就是學生登入頁。教師後台只能用 ?mode=teacher 進入（頁面上沒有任何入口）。
                         if (urlParams.get('mode') === 'teacher') {
                             isTeacherPage.value = true;
@@ -2544,8 +2560,8 @@ service cloud.firestore {
                             currentView.value = 'student-login';
                         }
                         await initApp();
-                    
-                        // ... (原本的程式碼) ...
+                        // 隱藏網址列參數（含 mode=student、config=…）：學生預設就是學生模式；教師入口只保留 ?mode=teacher
+                        try { window.history.replaceState({}, document.title, window.location.pathname + (urlParams.get('mode') === 'teacher' ? '?mode=teacher' : '')); } catch (e) {}
                     
                         // 1. 分頁切換偵測
                         document.addEventListener("visibilitychange", handleVisibilityChange);
@@ -2625,7 +2641,7 @@ service cloud.firestore {
                             return;
                         }
 
-                        const urlParams = new URLSearchParams(window.location.search);
+                        const urlParams = INIT_QS;
                         const encryptedConfig = urlParams.get('config');
 
                         if (encryptedConfig) {
@@ -2634,7 +2650,7 @@ service cloud.firestore {
                                 const configObj = JSON.parse(decoded);
                                 localStorage.setItem('firebase_config', JSON.stringify(configObj));
                                 // Clean URL, but preserve student mode
-                                const cleanUrl = window.location.pathname + (urlParams.get('mode') === 'teacher' ? '?mode=teacher' : (urlParams.has('mode') ? '?mode=student' : ''));
+                                const cleanUrl = window.location.pathname + (urlParams.get('mode') === 'teacher' ? '?mode=teacher' : '');
                                 window.history.replaceState({}, document.title, cleanUrl);
                             } catch (e) { console.error("Config decode failed", e); }
                         }
@@ -3646,7 +3662,9 @@ service cloud.firestore {
                     const currentQuestion = computed(() => (activeQuiz.value && activeQuiz.value.questions[currentIdx.value]) || EMPTY_Q);
                     const hlCode = computed(() => QuizLogic.highlightPython(codes.value[currentIdx.value] || ''));
                     const hlLayer = ref(null);
-                    const syncHl = (e) => { const l = hlLayer.value; if (l) { l.scrollTop = e.target.scrollTop; l.scrollLeft = e.target.scrollLeft; } };
+                    const gutterEl = ref(null);
+                    const lineNums = computed(() => { const n = (codes.value[currentIdx.value] || '').split('\n').length; return Array.from({ length: n }, (_, i) => i + 1).join('\n'); });
+                    const syncHl = (e) => { const l = hlLayer.value; if (l) { l.scrollTop = e.target.scrollTop; l.scrollLeft = e.target.scrollLeft; } const g = gutterEl.value; if (g) g.scrollTop = e.target.scrollTop; };
                     const mySubmittedNotes = ref([]);
                     const myServerScore = ref(null);   // 教師端自動批改回寫到交卷文件的成績
                     const retaking = ref(false);
@@ -3742,6 +3760,19 @@ service cloud.firestore {
                             ta.selectionStart = ta.selectionEnd = s + text.length;
                             ta.dispatchEvent(new Event('input'));
                         };
+                        const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+                        const plain = !e.isComposing && !e.ctrlKey && !e.metaKey && !e.altKey;
+                        const s0 = ta.selectionStart, e0 = ta.selectionEnd, prev = ta.value[s0 - 1] || '', next = ta.value[e0] || '';
+                        if (plain && PAIRS[e.key]) {
+                            const close = PAIRS[e.key], isQuote = e.key === close;
+                            if (s0 !== e0) { e.preventDefault(); const sel = ta.value.slice(s0, e0); insert(e.key + sel + close); ta.selectionStart = s0 + 1; ta.selectionEnd = s0 + 1 + sel.length; }
+                            else if (isQuote && next === e.key) { e.preventDefault(); ta.selectionStart = ta.selectionEnd = s0 + 1; }
+                            else if (isQuote && /[\w\u00c0-\uffff]/.test(prev)) { /* 單字後的引號（如 don't）照常輸入 */ }
+                            else { e.preventDefault(); insert(e.key + close); ta.selectionStart = ta.selectionEnd = s0 + 1; }
+                            return;
+                        }
+                        if (plain && Object.values(PAIRS).includes(e.key) && s0 === e0 && next === e.key) { e.preventDefault(); ta.selectionStart = ta.selectionEnd = s0 + 1; return; }
+                        if (plain && e.key === 'Backspace' && s0 === e0 && prev && PAIRS[prev] === next) { e.preventDefault(); ta.selectionStart = s0 - 1; ta.selectionEnd = s0 + 1; insert(''); return; }
                         if (e.key === 'Tab') { e.preventDefault(); insert('    '); }
                         else if (e.key === 'Enter' && !e.isComposing && (runKey.value === 'ctrl' ? (e.ctrlKey || e.metaKey) : (e.shiftKey && !e.ctrlKey && !e.metaKey))) { e.preventDefault(); runCode('run'); }
                         else if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.metaKey && !e.isComposing) {
@@ -4168,7 +4199,7 @@ service cloud.firestore {
                     // --- 模板用到的值 ---
                     return {
                         configInput, isConfigured, parseAndSaveConfig, clearFirebaseConfig,
-                        lang, T, toggleLang, setLang, langChosen, qs, highlight, hlCode, hlLayer, syncHl, qf, isTeacherPage, myKeys, showSettingsModal, showConfigEdit, showTutorialModal, shareUrl, studentShareUrl, isStudentView,
+                        lang, T, toggleLang, setLang, langChosen, qs, highlight, hlCode, hlLayer, gutterEl, lineNums, syncHl, qf, isTeacherPage, myKeys, showSettingsModal, showConfigEdit, showTutorialModal, shareUrl, studentShareUrl, isStudentView,
                         openQrModal, closeQrModal, showQrModal, qrModalTitle, toggleSettings, resetConfig, copyShareUrl, copyRules, rulesText,
                         pendingRequests, approvedStudents, approveStudent, rejectStudent, revokeStudent,
                         studentAuth, studentEmail, studentLogin, studentLogout, recheckStudent, requestAccess, checkConfigAndGo,
