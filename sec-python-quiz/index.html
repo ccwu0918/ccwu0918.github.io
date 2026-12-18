@@ -525,6 +525,11 @@
                                         :class="quiz.allowRepeat === true ? 'bg-orange-50 text-orange-700 border-orange-200 hover:bg-orange-100/50' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'">
                                         <i class="fa-solid" :class="quiz.allowRepeat === true ? 'fa-rotate-left' : 'fa-ban'"></i>{{ quiz.allowRepeat === true ? '允許重複' : '禁止重複' }}
                                     </button>
+                                    <button @click="toggleLateSubmit(quiz)" data-testid="toggle-late"
+                                        class="px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 border"
+                                        :class="lateOpen(quiz) ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100/50' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'">
+                                        <i class="fa-solid fa-hourglass-half"></i>{{ lateOpen(quiz) ? '補交開放中（點擊關閉）' : '開放逾時補交' }}
+                                    </button>
                                     <button @click="toggleQuizAutoGrading(quiz)" data-testid="toggle-autograde"
                                         class="px-2.5 py-1 rounded-lg font-bold transition flex items-center gap-1 border"
                                         :class="quiz.autoGrading !== false ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100/50' : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100'">
@@ -1635,7 +1640,10 @@ service cloud.firestore {
         && exists(attemptPath(request.resource.data.quizId))
         && (get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('timeLimit', 0) == 0
             || request.time <= get(attemptPath(request.resource.data.quizId)).data.startedAt
-                 + duration.value(get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.timeLimit * 60 + 180, 's'))
+                 + duration.value(get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.timeLimit * 60 + 180, 's')
+            // 教師開放的補交視窗（lateUntil）：僅教師能設定，到期自動失效
+            || (get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('lateUntil', null) != null
+                && request.time <= get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('lateUntil', null)))
         // 隨機卷：交卷的題目必須就是領到的名額
         && (get(/databases/$(database)/documents/quizzes/$(request.resource.data.quizId)).data.get('mode', 'manual') != 'random'
             || request.resource.data.qkeys == get(/databases/$(database)/documents/slots/$(get(attemptPath(request.resource.data.quizId)).data.slotId)).data.keys)
@@ -2536,6 +2544,7 @@ service cloud.firestore {
 
                     // --- 更新日誌 ---
                     const updateLog = ref([
+                        { date: '2026/12/18', desc: '教師可對試卷「開放逾時補交」（預設 60 分鐘）：學生以原瀏覽器重新進入即可用本機草稿補交；需同步發布新版 Firestore 規則。' },
                         { date: '2026/12/17', desc: '網址列自動隱藏所有參數（預設即學生模式，不需 mode=student；教師入口仍為 ?mode=teacher）；程式碼編輯區新增行號；輸入 ( [ { " \' 時自動補上成對符號（可直接輸入結尾符號跳過、Backspace 一次刪除成對、選取文字後輸入可包起來）。' },
                         { date: '2026/12/15', desc: '交卷後的結果頁顯示每題的題目說明（說明、輸入／輸出格式、範例、必須使用項目）；程式碼區執行快捷鍵預設改為 Shift+Enter，可在編輯區上方切換為 Ctrl+Enter；中英對照預設關閉；程式碼編輯區預設深色底並可切換淺色。' },
                     { date: '2026/12/15', desc: '測驗中離開全螢幕會蓋上遮罩並要求返回（點擊任何位置即可）；輸入法組字時程式碼區顯示底色與輸入中的中文；教師端新增「即時監看」：作答中學生的目前題號、各題進度、違規次數與最近事件、目前程式碼、可能離線提示。' },
@@ -4096,6 +4105,14 @@ service cloud.firestore {
                         const v = quiz.allowRepeat !== true;
                         return setQuizFlag(quiz, 'allowRepeat', v, v ? '已切換至「允許重複作答」：學生交卷後可重考，以最後一次為準' : '已切換至「禁止重複作答」');
                     };
+                    // 逾時補交：教師開放一段時間（預設 60 分鐘），學生用原本的瀏覽器重新進入測驗，系統會用本機草稿補交
+                    const lateOpen = (quiz) => { const t = quiz && quiz.lateUntil; const ms = t && t.toMillis ? t.toMillis() : 0; return ms > Date.now(); };
+                    const toggleLateSubmit = async (quiz) => {
+                        if (lateOpen(quiz)) return setQuizFlag(quiz, 'lateUntil', firebase.firestore.FieldValue.delete(), '已關閉逾時補交');
+                        const ok = await showConfirm('開放逾時補交', '開放後 60 分鐘內，尚未交卷的學生用「原本作答的瀏覽器」重新進入測驗，系統會自動以本機暫存的作答補交。若學生換裝置或清除過瀏覽器資料，會補交成空白卷，請提醒他們。確定開放？');
+                        if (!ok) return;
+                        return setQuizFlag(quiz, 'lateUntil', firebase.firestore.Timestamp.fromMillis(Date.now() + 60 * 60000), '已開放逾時補交 60 分鐘：請通知學生用原本的瀏覽器重新開啟測驗頁面（測驗須維持為「啟用中」）');
+                    };
                     const toggleQuizAutoGrading = async (quiz) => {
                         const v = quiz.autoGrading === false;
                         await setQuizFlag(quiz, 'autoGrading', v, v ? '已啟用自動批改：教師頁開著時會自動批改並回寫成績' : '已暫停自動批改');
@@ -4208,7 +4225,7 @@ service cloud.firestore {
                         modalState, showAlert, showConfirm, handleConfirm, handleCancel,
                         // Teacher
                         isAdmin, teacherLogin, teacherLogout, quizzes, activeQuizId, selectedCategory, uniqueCategories, filteredQuizzes, getActiveQuizTitle,
-                        activateQuiz, deactivateQuiz, releaseQuiz, activeQuizReleased, isReleased, myServerScore, shownScore, retakeQuiz, retaking, toggleQuizAllowRepeat, toggleQuizAutoGrading, toggleQuizExplanations, gradeNow, formatDate,
+                        lateOpen, toggleLateSubmit, activateQuiz, deactivateQuiz, releaseQuiz, activeQuizReleased, isReleased, myServerScore, shownScore, retakeQuiz, retaking, toggleQuizAllowRepeat, toggleQuizAutoGrading, toggleQuizExplanations, gradeNow, formatDate,
                         bank, bankLoading, bankFileInput, importBankFile, kindLabel, showCompose, compose, bankFilter, filteredBank, selectedProblems,
                         planTotal, rankCount, planError, drawPreview, previewKeys, bankByKey, openCompose, editQuiz, saveQuiz, isSaving, duplicateQuiz, deleteQuiz, toggleSelect, moveSelected, selectAllFiltered,
                         // Analytics
